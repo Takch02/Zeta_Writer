@@ -121,6 +121,7 @@
       },
     };
     if (instance?.host.isConnected && instance.input === input && roomId === ctx.room) {
+      if (JSON.stringify(options.cards) !== JSON.stringify(next.cards)) instance.closeReader?.();
       Object.assign(options, next);
       instance.theme();
       instance.refresh();
@@ -147,8 +148,11 @@
     attributes: true,
     attributeFilter: ['disabled', 'readonly', 'placeholder'],
   });
-  chrome.runtime.onMessage.addListener((message) => {
-    if (message.type === 'refreshWriter') inspect(true);
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message.type === 'refreshWriter') {
+      respond?.(true);
+      inspect(true);
+    }
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.rosterReset) {
@@ -159,7 +163,7 @@
     if (area === 'local' && (changes.playerSync || changes.profiles)) instance?.close();
     if (
       area === 'local' &&
-      Object.keys(changes).some((k) => k in defaults || k === 'profiles' || k === 'playerSync')
+      Object.keys(changes).some((k) => k in defaults || k === 'profiles' || k === 'playerSync' || k === 'profileRevision')
     )
       inspect(true);
   });

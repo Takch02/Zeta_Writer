@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const dir = path.join(__dirname, '../extension');
 const read = (name) => readFileSync(path.join(dir, name), 'utf8');
 const ctx = vm.createContext({
+  setTimeout, clearTimeout,
   location: { hostname: 'fixture', pathname: '/ko/rooms/abc-def' },
   document: { querySelector: () => ({ textContent: ' 여름 ' }) },
 });
@@ -659,4 +660,24 @@ test('반복 문구, 숨김 줄, 비공개 안내가 있어도 실제 행에만 
   assert.deepEqual(plain(p.formattedLines(bio)),{
     text:'차분함\n차분함\n차분함\n차분함',headings:[1],list:[2],
   });
+});
+test('프로필 저장이 실패하면 재시도하고 성공한 서명은 반복 전송하지 않는다',async()=>{
+  let count=0;
+  const channel=p.delivery(async()=>++count===2);
+  channel.submit('abc',{});
+  channel.submit('abc',{});
+  await new Promise(resolve=>setTimeout(resolve,310));
+  channel.submit('abc',{});
+  assert.equal(count,2);
+});
+test('이전 방의 늦은 응답이 새 방의 확인을 덮지 않는다',async()=>{
+  let resolve, count=0;
+  const channel=p.delivery(k=>{ count++;return k==='old'?new Promise(r=>resolve=r):true; });
+  channel.submit('old','old');
+  channel.submit('new','new');
+  await new Promise(r=>setImmediate(r));
+  resolve(true);
+  await new Promise(r=>setImmediate(r));
+  channel.submit('new','new');
+  assert.equal(count,2);
 });

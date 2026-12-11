@@ -687,6 +687,7 @@
       redraw,
       theme,
       close,
+      closeReader() { if (menu?.reading) returnToChat(); },
       destroy() {
         cancelReturn();
         roster.stop();

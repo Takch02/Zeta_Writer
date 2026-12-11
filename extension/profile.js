@@ -71,57 +71,106 @@
     }
     if (cards.length) return { title, cards: ZW.withHeadings(cards) };
   }
-  const context = () => ({
-    room: location.pathname.match(/\/rooms\/([\w-]+)\/?$/)?.[1] || '',
-    title: trim(document.querySelector('button[aria-label="Open plot profile"]')?.textContent),
-  });
-  globalThis.ZWProfile = { readProfile, context, formattedLines };
+  const trigger = 'button[aria-label="Open plot profile"]';
+  const plotPath = /\/plots\/([\w-]+)\/profile\/?$/;
+  function context() {
+    const button = document.querySelector(trigger);
+    const link = button?.closest?.('a[href]') || button?.querySelector?.('a[href]');
+    const path = link?.getAttribute('href')?.split(/[?#]/)[0] || '';
+    const plot = button?.getAttribute?.('data-plot-id') || path.match(plotPath)?.[1];
+    return {
+      room: location.pathname.match(/\/rooms\/([\w-]+)\/?$/)?.[1] || '',
+      title: trim(button?.textContent),
+      ...(plot ? {plot} : {}),
+    };
+  }
+
+  // Each sender has its own current request, receipt and bounded retry budget.
+  function delivery(send) {
+    let current, confirmed = '';
+    function reset() {
+      clearTimeout(current?.timer);
+      current = undefined;
+      confirmed = '';
+    }
+    function submit(signature, payload) {
+      if (current?.signature === signature) return;
+      if (!current && confirmed === signature) return;
+      reset();
+      const job = {signature, attempts:0, timer:undefined};
+      current = job;
+      async function attempt() {
+        let ok = false;
+        try { ok = await send(payload); } catch {}
+        if (job !== current) return;
+        if (ok === true) {
+          confirmed = signature;
+          current = undefined;
+        } else if (++job.attempts <= 3) {
+          job.timer = setTimeout(attempt, 250 * 2 ** (job.attempts - 1));
+        }
+      }
+      attempt();
+    }
+    return {submit, reset};
+  }
+  globalThis.ZWProfile = { readProfile, context, formattedLines, delivery };
   if (location.hostname !== 'zeta-ai.io' || window !== top) return;
-  let lastRoom = '',
-    lastProfile = '',
-    timer;
+  const roomDelivery = delivery(message => chrome.runtime.sendMessage(message));
+  const profileDelivery = delivery(message => chrome.runtime.sendMessage(message));
+  let timer, opening, source;
+  document.addEventListener('click', e => {
+    if (!e.isTrusted) return;
+    const current = context();
+    opening = current.room && e.target.closest?.(trigger)
+      ? {...current, until:Date.now()+10000} : undefined;
+    if (opening) inspect();
+  }, true);
   function inspect() {
     if (!chrome.runtime?.id || !globalThis.ZW) return;
     const current = context();
-    const identity = JSON.stringify(current);
-    if (lastRoom !== identity) {
-      lastRoom = identity;
-      chrome.runtime.sendMessage({ type: 'roomChanged' }).catch(() => {});
-    }
-    const plot = location.pathname.match(/\/plots\/([\w-]+)\/profile\/?$/)?.[1];
+    roomDelivery.submit(JSON.stringify(current), {type:'roomChanged'});
+    const plot = location.pathname.match(plotPath)?.[1];
     if (!plot) {
-      lastProfile = '';
+      source = undefined;
+      if (current.room !== opening?.room) opening = undefined;
+      profileDelivery.reset();
       return;
     }
+    if (opening) {
+      if (Date.now() < opening.until && (!opening.plot || opening.plot === plot))
+        source = {plot, room:opening.room, title:opening.title};
+      opening = undefined;
+    }
     const profile = readProfile(document);
-    if (!profile) return;
-    const signature = JSON.stringify({ plot, ...profile });
-    if (signature === lastProfile) return;
-    lastProfile = signature;
-    chrome.runtime.sendMessage({ type: 'profile', plot, ...profile }).catch(() => {});
+    if (!profile) { profileDelivery.reset(); return; }
+    const fromRoom = source?.plot === plot && source.title === profile.title ? source.room : undefined;
+    const message = {type:'profile', plot, ...profile, fromRoom};
+    profileDelivery.submit(JSON.stringify(message),message);
   }
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message.type === 'readRoom') respond(context());
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.profiles?.newValue || changes.enabled?.newValue)) {
-      lastProfile = '';
-      inspect();
+    if (area !== 'local') return;
+    if (changes.rosterReset || changes.profiles || changes.enabled) {
+      profileDelivery.reset();
+      if (changes.rosterReset) { opening = source = undefined; return; }
+      if (changes.profiles?.newValue || changes.enabled?.newValue) inspect();
     }
   });
   const observer = new MutationObserver(() => {
-    if (!timer)
-      timer = setTimeout(() => {
-        timer = 0;
-        inspect();
-      }, 250);
+    if (!timer) timer = setTimeout(() => { timer = 0; inspect(); }, 250);
   });
   observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ['alt'],
+    childList:true, subtree:true, characterData:true, attributes:true,
+    attributeFilter:['alt','data-plot-id','href'],
+  });
+  window.addEventListener('pagehide', () => {
+    clearTimeout(timer);
+    timer = 0;
+    roomDelivery.reset();
+    profileDelivery.reset();
   });
   window.addEventListener('pageshow', inspect);
   window.addEventListener('popstate', inspect);

@@ -21,7 +21,7 @@ async function route(message, sender) {
     if (!value) {
       const prefix = name === 'profiles' ? 'profile:' : 'player:';
       const keys = Object.keys(await session.get(null));
-      await session.remove(keys.filter(k => k.startsWith(prefix)));
+      await session.remove(keys.filter(k => k.startsWith(prefix) || (name === 'profiles' && k.startsWith('roomPlot:'))));
     }
     return true;
   }
@@ -54,17 +54,23 @@ async function route(message, sender) {
     return true;
   }
   if (outer && message.type === 'profile') {
-    const options = await chrome.storage.local.get({ profiles: true, enabled: true });
-    if (!options.enabled || !options.profiles) return;
+    const options = await chrome.storage.local.get({ profiles: true, enabled: true, profileRevision: 0 });
+    if (!options.enabled || !options.profiles) return false;
     const { plot, title, cards } = message;
     const key = 'profile:' + title;
     const saved = (await chrome.storage.session.get(key))[key] || [];
     const entries = saved.filter((entry) => entry.plot !== plot);
     entries.push({ plot, cards });
-    await chrome.storage.session.set({ [key]: entries.slice(-3) });
+    if (!plot || !title || !Array.isArray(cards)) return false;
+    const record = { [key]: entries.slice(-3) };
+    if (message.fromRoom) record['roomPlot:' + message.fromRoom] = {title, plot};
+    await chrome.storage.session.set(record);
+    // Only a counter crosses into local storage. Profile data stays session-only.
+    await chrome.storage.local.set({profileRevision: options.profileRevision + 1});
+    return true;
   }
   if (outer && message.type === 'roomChanged') {
-    await chrome.tabs.sendMessage(tab, { type: 'refreshWriter' }).catch(() => {});
+    return (await chrome.tabs.sendMessage(tab, { type: 'refreshWriter' })) === true;
   }
   if (
     !['context', 'remember'].includes(message.type) ||
@@ -94,14 +100,18 @@ async function route(message, sender) {
   });
   const playerKey = 'player:' + room.room;
   const player = enabled && playerSync && (await chrome.storage.session.get(playerKey))[playerKey];
-  const entries = profiles && room.title && (await chrome.storage.session.get(key))[key];
-  // When titles collide, never guess which character notes belong here.
+  // A room ID is not a plot ID. Never infer plot identity from a title.
+  const linkKey = 'roomPlot:' + room.room;
+  const link = enabled && profiles && (await chrome.storage.session.get(linkKey))[linkKey];
+  const plot = room.plot || (link && link.title === room.title ? link.plot : '');
+  const entries = enabled && profiles && plot && room.title
+    ? (await chrome.storage.session.get(key))[key] : [];
   return {
     room: room.room,
     epoch: rosterReset,
     player: player || null,
     seen,
-    cards: entries?.length === 1 ? entries[0].cards : [],
+    cards: entries?.find(entry => entry.plot === plot)?.cards || [],
   };
 }
 // Serialize read-modify-write across frames and across multiple tabs of one room.

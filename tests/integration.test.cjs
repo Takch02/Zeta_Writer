@@ -12,7 +12,7 @@ const run = (ctx, file) =>
 const outer = { origin: 'https://zeta-ai.io', tab: { id: 88 }, frameId: 0 };
 const frame = { origin: 'https://frame.pingpong.ai', tab: { id: 88 }, frameId: 3 };
 function browser() {
-  let room = { room: 'abc', title: '테스트' },
+  let room = { room: 'abc', title: '테스트', plot:'x' },
     handler;
   const area = () => ({
     data: {},
@@ -53,9 +53,9 @@ function browser() {
 }
 test('워커는 같은 탭의 상위 문서에서 방을 조회하고, 공개 소개만 세션에 기록', async () => {
   const { call, chrome, room } = browser();
-  await call({ type: 'profile', title: '테스트', plot: 'z', cards: [{ name: '봄' }] }, outer);
+  await call({ type: 'profile', title: '테스트', plot: 'x', cards: [{ name: '봄' }] }, outer);
   assert.equal((await call({ type: 'context' })).cards[0].name, '봄');
-  assert.deepEqual(chrome.storage.local.data, {});
+  assert.deepEqual(chrome.storage.local.data, {profileRevision:1});
   room.title = '다른 작품';
   assert.equal((await call({ type: 'context' })).cards.length, 0);
   room.room = '';
@@ -74,7 +74,7 @@ test('동명 작품은 자동 연결하지 않고 외부 발신 요청은 거부
 test('공개 소개 저장을 끈 경우 수집하지 않음', async () => {
   const { call, chrome } = browser();
   chrome.storage.local.data.profiles = false;
-  await call({ type: 'profile', title: '테스트', plot: 'z', cards: [{ name: '봄' }] }, outer);
+  await call({ type: 'profile', title: '테스트', plot: 'x', cards: [{ name: '봄' }] }, outer);
   assert.deepEqual(chrome.storage.session.data, {});
 });
 class Element {
@@ -228,7 +228,7 @@ async function mounted() {
   input.doc = doc;
   input.focus();
   const { call, chrome, room } = browser();
-  let refresh;
+  let refresh, storageChange;
   let observe, mutateComposer;
   const frame = new Element('window');
   const context = vm.createContext({
@@ -263,7 +263,7 @@ async function mounted() {
       flexDirection: e === box ? 'column' : 'row',
     }),
     chrome: {
-      storage: { ...chrome.storage, onChanged: { addListener() {} } },
+      storage: { ...chrome.storage, onChanged: { addListener(fn) { storageChange = fn; } } },
       runtime: { id: 'writer', sendMessage: call, onMessage: { addListener: (f) => (refresh = f) } },
     },
   });
@@ -297,7 +297,7 @@ async function mounted() {
     field.dispatchEvent({ type: 'input' });
     return field;
   };
-  return { doc, input, host, root, type, key, button, update, box, room, chrome, change, search, frame, mutateComposer };
+  return { doc, input, host, root, type, key, button, update, box, room, chrome, change, search, frame, mutateComposer, storageChange };
 }
 test('실제 뷰 연결부터 Tab 입력, 메뉴 선택, Enter 전달까지', async () => {
   const { key, type, input, root, button } = await mounted();
@@ -330,7 +330,7 @@ test('메모 UI를 없애고 이전 메모가 공개 프로필을 가리지 않�
   chrome.storage.local.data['notes:abc'] = [{ name: '별하', text: '이전 메모' }];
   const text =
     '외모: ' + '단정한 인상. '.repeat(65) + '\n성격: 쾌활하다. 낯을 가린다.\n기타: 마지막 문장.';
-  chrome.storage.session.data['profile:테스트'] = [{ plot: 'p', cards: [{ name: '별하', text }] }];
+  chrome.storage.session.data['profile:테스트'] = [{ plot: 'x', cards: [{ name: '별하', text }] }];
   await update();
   type('안녕');
   button('등장인물 목록').click();
@@ -445,7 +445,7 @@ test('열린 목록에 새 발화자 자동 등록. 스크롤 후에도 이름 �
 test('이름에 마우스를 올리면 공개 소개가 나타나고 벗어나면 닫힘', async () => {
   const { doc, root, chrome, update } = await mounted();
   chrome.storage.session.data['profile:테스트'] = [
-    { plot: 'summer', cards: [{ name: '별하', text: '말수가 적은 친구' }] },
+    { plot: 'x', cards: [{ name: '별하', text: '말수가 적은 친구' }] },
   ];
   await update();
   const target = {
@@ -1508,4 +1508,26 @@ test('이름표와 아바타가 섞인 목록의 상세는 클릭 시점에서 �
   avatar.closest=()=>({nextElementSibling:{innerText:'별하\n최신'}});
   button('별하 소개 보기').click();
   assert.equal(doc.activeElement.querySelector('.description').textContent,'“최신”');
+});
+test('동명 작품의 유일한 캐시도 작품 ID가 없거나 다르면 연결하지 않는다',async()=>{
+  const {call,room}=browser();
+  const profile={type:'profile',plot:'다른작품',title:room.title,cards:[{name:'봄'}]};
+  assert.equal(await call(profile,outer),true);
+  assert.equal((await call({type:'context'})).cards.length,0);
+  delete room.plot;
+  assert.equal((await call({type:'context'})).cards.length,0);
+  await call({...profile,fromRoom:room.room},outer);
+  assert.equal((await call({type:'context'})).cards[0].name,'봄');
+  room.room='다른방';
+  assert.equal((await call({type:'context'})).cards.length,0);
+});
+test('공개 소개 변경 신호로 열린 목록을 갱신하고 잘못된 작품은 제거한다',async()=>{
+  const app=await mounted();
+  app.button('등장인물 목록').click();
+  for (const plot of ['x','other']) {
+    app.chrome.storage.session.data['profile:테스트']=[{plot,cards:[{name:'수정'}]}];
+    app.storageChange({profileRevision:{newValue:1}},'local');
+    await tick();
+    assert.equal(!!app.button('수정 소개 보기'),plot==='x');
+  }
 });
