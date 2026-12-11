@@ -11,10 +11,11 @@ prefix = "ZetaWriter-" + manifest["version"]
 dest = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "release"
 dest.mkdir(exist_ok=True, parents=True)
 
-html = (root / "index.html").read_text(encoding="utf-8")
+raw_html = (root / "index.html").read_bytes()
+html = raw_html.decode("utf-8")
 assert '<script src=' not in html and '<link rel="stylesheet"' not in html
 assert html.count('data:image/svg+xml;base64,') == 2
-(dest / f"{prefix}-Guide.html").write_text(html, encoding="utf-8")
+(dest / f"{prefix}-Guide.html").write_bytes(raw_html)
 assets = list(manifest['icons'].values()) + [manifest['background']['service_worker'],
                                               manifest['action']['default_popup']]
 for script in manifest["content_scripts"]:
