@@ -69,6 +69,15 @@
     instance = null;
     roomId = '';
   }
+  function scheduleRetry() {
+    if (retryDelay <= 4000 && !retryTimer) {
+      retryTimer = setTimeout(() => {
+        retryTimer = 0;
+        inspect(true);
+      }, retryDelay);
+      retryDelay *= 2;
+    }
+  }
   async function inspect(force = false) {
     if (!chrome.runtime?.id) {
       cancelResume();
@@ -93,18 +102,18 @@
       cancelResume();
       clear();
       // The outer page may still be hydrating when its iframe first becomes ready.
-      if (retryDelay <= 4000 && !retryTimer) {
-        retryTimer = setTimeout(() => {
-          retryTimer = 0;
-          inspect(true);
-        }, retryDelay);
-        retryDelay *= 2;
-      }
+      scheduleRetry();
       return;
     }
-    retryDelay = 250;
-    const saved = await chrome.storage.local.get(defaults);
+    const saved = await chrome.storage.local.get(defaults).catch(() => null);
     if (version !== revision || !input.isConnected) return;
+    if (!saved) {
+      scheduleRetry();
+      return;
+    }
+    clearTimeout(retryTimer);
+    retryTimer = 0;
+    retryDelay = 250;
     if (!saved.enabled) {
       cancelResume();
       clear();
@@ -117,7 +126,7 @@
       cards: ctx.cards,
       seen: ctx.seen || [],
       remember(names) {
-        chrome.runtime.sendMessage({ type: 'remember', room: ctx.room, epoch: ctx.epoch, names }).catch(() => {});
+        return chrome.runtime.sendMessage({ type: 'remember', room: ctx.room, epoch: ctx.epoch, names }).catch(() => false);
       },
     };
     if (instance?.host.isConnected && instance.input === input && roomId === ctx.room) {
@@ -172,6 +181,9 @@
   // Room changes are announced by the top frame, so no idle polling is needed.
   window.addEventListener('pagehide', () => {
     revision++;
+    clearTimeout(retryTimer);
+    clearTimeout(timer);
+    retryTimer = timer = 0;
     cancelResume();
     clear();
   });

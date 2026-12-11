@@ -205,7 +205,7 @@ class Element {
 }
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const lookup = (key, extra = {}) => key('/', {code:'Slash', ...extra});
-async function mounted() {
+async function mounted(failSettings = false) {
   const doc = new Element('doc'),
     body = new Element('body'),
     box = new Element('box'),
@@ -228,6 +228,17 @@ async function mounted() {
   input.doc = doc;
   input.focus();
   const { call, chrome, room } = browser();
+  if (failSettings) {
+    const local = chrome.storage.local;
+    const get = local.get;
+    local.get = async function(keys) {
+      if (keys.tab) {
+        local.get = get;
+        throw Error('temporary failure');
+      }
+      return get.call(this,keys);
+    };
+  }
   let refresh, storageChange;
   let observe, mutateComposer;
   const frame = new Element('window');
@@ -1530,4 +1541,29 @@ test('공개 소개 변경 신호로 열린 목록을 갱신하고 잘못된 작
     await tick();
     assert.equal(!!app.button('수정 소개 보기'),plot==='x');
   }
+});
+test('설정 읽기가 한 번 실패하면 추가 입력 없이 복구한다', async () => {
+  const {host} = await mounted(true);
+  assert.equal(host(), undefined);
+  await new Promise(resolve => setTimeout(resolve,330));
+  assert.ok(host());
+});
+test('등록 확인 전 실패는 재시도하고 도감 종료 후에는 멈춘다', async () => {
+  let name='호수', calls=[];
+  const ZW={speakers:()=>[name]};
+  run(vm.createContext({ZW,document:{body:{}},MutationObserver:class{observe(){}},setTimeout,clearTimeout}), 'roster');
+  const roster=ZW.watchRoster({cards:[],remember:async names=>{
+    calls.push(names.join());
+    return calls.length===2;
+  }},()=>{});
+  roster.scan();
+  roster.scan();
+  await new Promise(resolve=>setTimeout(resolve,330));
+  assert.deepEqual(calls,['호수','호수']);
+  name='하늘';
+  roster.scan();
+  await tick();
+  roster.stop();
+  await new Promise(resolve=>setTimeout(resolve,330));
+  assert.deepEqual(calls,['호수','호수','하늘']);
 });

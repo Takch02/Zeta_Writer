@@ -25,6 +25,32 @@
     const fresh = new Set();
     let initialized = false;
     let timer;
+    // Local discovery is immediate. Only a worker acknowledgement commits a batch.
+    const pending = new Set();
+    let saving = false, stopped = false, retry;
+    async function flush(attempt = 0) {
+      if (stopped || saving || retry || !pending.size || !options.remember) return;
+      const batch = [...pending];
+      saving = true;
+      let saved = false;
+      try {
+        saved = await options.remember(batch) === true;
+      } catch {
+        // A temporarily unavailable worker may reject the request.
+      } finally {
+        saving = false;
+      }
+      if (stopped) return;
+      if (saved) {
+        for (const name of batch) pending.delete(name);
+        flush();
+      } else if (attempt < 3) {
+        retry = setTimeout(() => {
+          retry = undefined;
+          flush(attempt + 1);
+        }, 250 * 2 ** attempt);
+      }
+    }
     function scan() {
       clearTimeout(timer);
       timer = null;
@@ -39,7 +65,8 @@
       }
       initialized = true;
       if (!added.length) return;
-      options.remember?.(added);
+      for (const name of added) pending.add(name);
+      flush();
       changed();
     }
     const observer = new MutationObserver(() => {
@@ -58,13 +85,18 @@
       hasNew: () => fresh.size > 0,
       read: (name) => fresh.delete(name),
       merge(names) {
-        for (const name of names || []) seen.add(name);
+        for (const name of names || []) {
+          seen.add(name);
+          pending.delete(name);
+        }
         for (const card of options.cards) fresh.delete(card.name);
       },
       cards() {
         return ZW.combine(options.cards, seen);
       },
       stop() {
+        stopped = true;
+        clearTimeout(retry);
         clearTimeout(timer);
         observer.disconnect?.();
       },
