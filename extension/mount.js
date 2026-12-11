@@ -1,0 +1,175 @@
+(() => {
+  if (window !== top && location.hostname !== 'frame.pingpong.ai') return;
+  let retryDelay = 250,
+    retryTimer;
+  const defaults = {
+    enabled: true,
+    tab: true,
+    spacing: true,
+    shortcuts: true,
+    advance: true,
+    hover: true,
+  };
+  let instance = null,
+    roomId = '',
+    candidate = null,
+    options = null,
+    revision = 0,
+    timer;
+  // A transient disabled state can destroy the view. Keep only the room and
+  // a deadline across remounts, never a draft, a keystroke or a stale element.
+  let resume;
+  function cancelResume() {
+    resume = null;
+  }
+  function expectResume(afterLookup = false) {
+    resume = {room: roomId, until: Date.now() + (afterLookup ? 650 : 8000)};
+    checkAfterBlur();
+  }
+  function checkAfterBlur() {
+    const ticket = resume;
+    if (!ticket || ticket.queued) return;
+    ticket.queued = true;
+    setTimeout(() => {
+      ticket.queued = false;
+      if (ticket !== resume || document.activeElement !== document.body) return;
+      if (Date.now() >= ticket.until) return cancelResume();
+      // Confirm the room again before touching a replacement composer.
+      inspect(true);
+    }, 0);
+  }
+  function resumeIfIdle(input) {
+    if (!resume) return;
+    if (resume.room !== roomId || Date.now() >= resume.until || document.hidden ||
+        !document.hasFocus()) return cancelResume();
+    if (document.activeElement === input) return;
+    if (document.activeElement !== document.body ||
+        document.querySelector('dialog[open], [aria-modal="true"], [role="dialog"]:not([aria-hidden="true"])'))
+      return cancelResume();
+    if (input.disabled || input.readOnly || !input.isConnected) return;
+    const {left, top, width, height} = input.getBoundingClientRect();
+    cancelResume();
+    if (width && height && document.elementFromPoint(left + width/2, top + height/2) === input)
+      input.focus({preventScroll:true});
+  }
+  // Any new navigation or an intentional move to another control wins.
+  document.addEventListener('pointerdown', cancelResume, true);
+  document.addEventListener('keydown', cancelResume, true);
+  document.addEventListener('focusin', e => {
+    if (e.target !== instance?.input && e.target !== document.body) cancelResume();
+  }, true);
+  document.addEventListener('focusout', e => {
+    if (e.target === instance?.input) checkAfterBlur();
+  }, true);
+  window.addEventListener('blur', cancelResume);
+  document.addEventListener('visibilitychange', cancelResume);
+
+  function clear() {
+    instance?.destroy();
+    instance = null;
+    roomId = '';
+  }
+  async function inspect(force = false) {
+    if (!chrome.runtime?.id) {
+      cancelResume();
+      clear();
+      observer.disconnect();
+      return;
+    }
+    const input = ZW.findInput();
+    if (!input) {
+      revision++;
+      candidate = null;
+      retryDelay = 250;
+      clear();
+      return;
+    }
+    if (!force && input === candidate && instance?.input === input && instance.host.isConnected) return;
+    candidate = input;
+    const version = ++revision;
+    const ctx = await chrome.runtime.sendMessage({ type: 'context' }).catch(() => null);
+    if (version !== revision || !input.isConnected) return;
+    if (!ctx?.room) {
+      cancelResume();
+      clear();
+      // The outer page may still be hydrating when its iframe first becomes ready.
+      if (retryDelay <= 4000 && !retryTimer) {
+        retryTimer = setTimeout(() => {
+          retryTimer = 0;
+          inspect(true);
+        }, retryDelay);
+        retryDelay *= 2;
+      }
+      return;
+    }
+    retryDelay = 250;
+    const saved = await chrome.storage.local.get(defaults);
+    if (version !== revision || !input.isConnected) return;
+    if (!saved.enabled) {
+      cancelResume();
+      clear();
+      return;
+    }
+    const next = {
+      ...saved,
+      expectResume,
+      player: ctx.player,
+      cards: ctx.cards,
+      seen: ctx.seen || [],
+      remember(names) {
+        chrome.runtime.sendMessage({ type: 'remember', room: ctx.room, names }).catch(() => {});
+      },
+    };
+    if (instance?.host.isConnected && instance.input === input && roomId === ctx.room) {
+      Object.assign(options, next);
+      instance.theme();
+      instance.refresh();
+      resumeIfIdle(input);
+      return;
+    }
+    clear();
+    roomId = ctx.room;
+    options = next;
+    instance = ZW.mount(input, options);
+    resumeIfIdle(input);
+  }
+  function schedule() {
+    if (!timer)
+      timer = setTimeout(() => {
+        timer = 0;
+        inspect();
+      }, 160);
+  }
+  const observer = new MutationObserver(schedule);
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['disabled', 'readonly', 'placeholder'],
+  });
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'refreshWriter') inspect(true);
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.rosterReset) {
+      clear();
+      inspect(true);
+      return;
+    }
+    if (area === 'local' && (changes.playerSync || changes.profiles)) instance?.close();
+    if (
+      area === 'local' &&
+      Object.keys(changes).some((k) => k in defaults || k === 'profiles' || k === 'playerSync')
+    )
+      inspect(true);
+  });
+  window.addEventListener('pageshow', () => inspect(true));
+  window.addEventListener('focus', () => inspect(true));
+  // Room changes are announced by the top frame, so no idle polling is needed.
+  window.addEventListener('pagehide', () => {
+    revision++;
+    cancelResume();
+    clear();
+  });
+  inspect();
+})();

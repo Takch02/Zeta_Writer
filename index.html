@@ -1,0 +1,2202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zeta Writer · 사용 가이드와 체험</title>
+<style>* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  color: #23232b;
+  background: #f7f7f9;
+  font:
+    15px/1.65 -apple-system,
+    BlinkMacSystemFont,
+    'Apple SD Gothic Neo',
+    'Malgun Gothic',
+    sans-serif;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+  letter-spacing: inherit;
+}
+.mast,
+.brand,
+nav,
+.demo-label,
+.caption,
+.guide button {
+  display: flex;
+  align-items: center;
+}
+.mast,
+main,
+footer {
+  width: min(1080px, 91vw);
+  margin: auto;
+}
+.mast,
+.demo-label,
+.caption {
+  justify-content: space-between;
+}
+.mast {
+  height: 84px;
+  border-bottom: 1px solid #e4e3e9;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 790;
+  gap: 9px;
+  letter-spacing: -0.055em;
+}
+.logo {
+  background: #634adc;
+  border-radius: 10px;
+  color: white;
+  font: bold 22px/33px Arial;
+  width: 33px;
+  text-align: center;
+  position: relative;
+  letter-spacing: 0;
+  padding-right: 4px;
+}
+.logo sup {
+  position: absolute;
+  right: 3px;
+  color: #cbffdd;
+  font-size: 11px;
+}
+nav {
+  gap: 28px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #656570;
+}
+nav a:hover {
+  color: #624ad4;
+}
+nav .go {
+  padding: 8px 15px;
+  background: #272632;
+  color: #fff;
+  border-radius: 10px;
+}
+nav .go:hover {
+  background: #624ad4;
+  color: #fff;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1.06fr;
+  align-items: center;
+  gap: 7%;
+  padding: 48px 16px 74px;
+}
+.tag,
+.info > small {
+  font-size: 11px;
+  font-weight: 750;
+  color: #6450c7;
+  letter-spacing: 0.08em;
+}
+.tag i {
+  display: inline-block;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: #7957ef;
+  margin-right: 5px;
+}
+h1 {
+  font-size: clamp(42px, 5vw, 67px);
+  line-height: 1.14;
+  letter-spacing: -0.074em;
+  margin: 17px 0 20px;
+  font-weight: 800;
+}
+em {
+  font-style: normal;
+  color: #674edb;
+}
+.copy > p {
+  font-size: 17px;
+  color: #646470;
+  max-width: 390px;
+  line-height: 1.75;
+}
+.guide {
+  margin-top: 34px;
+  max-width: 400px;
+}
+.caption {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.caption small {
+  color: #7862d4;
+}
+.guide button {
+  width: 100%;
+  padding: 13px 14px;
+  background: white;
+  border-radius: 14px;
+  margin: 8px 0;
+  text-align: left;
+  gap: 15px;
+  border: 1px solid #e7e6ed;
+  transition: 0.18s;
+}
+.guide button:hover {
+  border-color: #c5b8ff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px #56518c10;
+}
+.guide button span > * {
+  display: block;
+}
+.guide button small {
+  font-size: 13px;
+  color: #777681;
+}
+.guide button kbd {
+  font:
+    600 15px/34px ui-monospace,
+    monospace;
+  min-width: 64px;
+  white-space: nowrap;
+  text-align: center;
+  border-radius: 9px;
+  background: #f1effb;
+  color: #654cd4;
+  border: 1px solid #e4e0f5;
+  border-bottom-width: 3px;
+}
+.guide button i {
+  font-style: normal;
+  margin-left: auto;
+  color: #8175bd;
+}
+.guide .done i {
+  color: #188062;
+}
+.stage {
+  width: min(100%, 480px);
+  margin: auto;
+  min-width: 0;
+}
+.demo-label {
+  font-size: 13px;
+  color: #5e5e68;
+  font-weight: 600;
+  margin: 0 4px 10px;
+}
+.demo-label button {
+  font-size: 12px;
+  color: #6c657d;
+}
+.chat {
+  height: 580px;
+  display: flex;
+  flex-direction: column;
+  background: #191922;
+  color: #f7f7fb;
+  box-shadow: 0 23px 48px -18px #21193954;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.scene {
+  position: relative;
+  isolation: isolate;
+  min-height: 128px;
+  display: flex;
+  align-items: flex-end;
+  padding: 18px 23px;
+  background: #494575;
+}
+.scene svg,
+.scene:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.scene:after {
+  content: '';
+  background: linear-gradient(30deg, #171628ef, transparent 67%);
+  z-index: -1;
+}
+.scene small {
+  color: #d3cef7;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  font-weight: 600;
+}
+.scene strong {
+  display: block;
+  font-size: 21px;
+  letter-spacing: -0.04em;
+}
+.log {
+  flex: 1;
+  overflow: auto;
+  padding: 0 18px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #3c3946 transparent;
+  font-size: 14px;
+}
+.narration {
+  color: #b4b3c5;
+  font-size: 13px;
+  text-align: center;
+  margin: 19px 0;
+}
+.message {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  margin-top: 15px;
+}
+.face {
+  padding: 0;
+}
+.face img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.message b {
+  font-size: 13px;
+  cursor: help;
+}
+.message p,
+.out {
+  padding: 9px 13px;
+  margin: 5px 0 0;
+  border-radius: 4px 14px 14px;
+  background: #2c2c38;
+  line-height: 1.5;
+}
+.out {
+  background: #6652c7;
+  width: fit-content;
+  max-width: 86%;
+  margin: 12px 0 5px auto;
+  border-radius: 13px 4px 13px 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.out i {
+  color: #e1d8ff;
+}
+.composer {
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+  border-top: 1px solid #30303c;
+  background: #17171e;
+}
+.row {
+  padding: 8px 11px 12px;
+}
+.area {
+  background: #282832;
+  border: 1px solid #383844;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  padding: 8px 9px 8px 13px;
+  gap: 5px;
+}
+.area:focus-within {
+  border-color: #9383d6;
+}
+textarea {
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  resize: none;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  padding: 1px;
+  border: none;
+  letter-spacing: inherit;
+}
+#send {
+  border-radius: 12px;
+  background: #bdaeff;
+  color: #241d46;
+  width: 34px;
+  height: 34px;
+  font: bold 21px/1 Arial;
+}
+#send:disabled { opacity: .45; cursor: default; }
+.safe {
+  text-align: center;
+  font-size: 12px;
+  color: #707180;
+  margin: 17px 0 0;
+}
+.info {
+  border-top: 1px solid #dedee8;
+  padding: 45px 7%;
+}
+.info h2 {
+  font-size: 29px;
+  letter-spacing: -0.045em;
+  margin: 0.4em 0 0.9em;
+}
+.info p,
+dd,
+li {
+  max-width: 810px;
+  color: #565563;
+  line-height: 1.85;
+  margin-bottom: 12px;
+}
+ol {
+  padding-left: 1.5em;
+}
+dt {
+  color: #6142cd;
+  font-weight: 700;
+}
+dl {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+}
+dd {
+  margin: 0 0 13px;
+}
+code {
+  padding: 2px 5px;
+  background: #eae7f6;
+  border-radius: 4px;
+  color: #5a45b1;
+  overflow-wrap: anywhere;
+}
+footer {
+  font-size: 13px;
+  color: #656574;
+  border-top: 1px solid #e3e2e9;
+  padding: 20px 0 45px;
+}
+@media (max-width: 830px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    max-width: 495px;
+    padding: 28px 0 45px;
+    margin: auto;
+  }
+  .guide {
+    max-width: none;
+  }
+  .mast {
+    height: 68px;
+  }
+  nav {
+    gap: 14px;
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  nav .go {
+    display: none;
+  }
+  .info {
+    padding: 28px 3%;
+  }
+  dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .chat {
+    height: 565px;
+  }
+  .log {
+    font-size: 13px;
+  }
+  .guide button {
+    padding: 9px;
+  }
+  .copy > p {
+    font-size: 15px;
+  }
+  .guide {
+    margin-top: 19px;
+  }
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="brand"><span class="logo">Z<sup>✦</sup></span>Zeta Writer</div>
+  <nav><a href="#install">설치 방법</a><a href="#tips">단축키</a><a class="go" href="https://zeta-ai.io/ko/rooms" target="_blank" rel="noopener">제타 열기 ↗</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="copy">
+      <small class="tag"><i></i> CHROME EXTENSION　/　v1.6.7</small>
+      <h1>하고 싶은 말에<br><em>표정</em>을 더해요.</h1>
+      <p>대사 사이에 지문을 넣고, 낯선 이름은 그 자리에서 확인하세요. 제타 웹에서 쓰는 작은 채팅 도구예요.</p>
+      <div class="guide"><div class="caption">직접 해보기 <small id="step">0 / 3</small></div>
+        <button data-try="action"><kbd>Tab</kbd><span><b>지문 쓰기</b><small>지문만 보내려면 Enter, 대사를 이으려면 Tab을 눌러요.</small></span><i>↗</i></button>
+        <button data-try="arrival"><kbd>+1</kbd><span><b>여섯 번째 인물 등장</b><small>인물 목록을 열어 차은호 옆의 ‘새 인물’을 확인하세요.</small></span><i>↗</i></button>
+        <button data-try="person"><kbd>/</kbd><span><b>인물 바로 보기</b><small>한결의 소개를 열고 Esc 한 번으로 채팅에 돌아와요.</small></span><i>↗</i></button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="demo-label"><span>체험용 대화방</span><button id="reset">↻　처음으로</button></div>
+      <div class="chat">
+        <div class="scene">
+          <svg viewBox="0 0 480 148" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#38326e"/><stop offset=".58" stop-color="#8f7dc4"/><stop offset="1" stop-color="#ffc6ab"/></linearGradient>
+              <radialGradient id="glow"><stop stop-color="#ffe4af" stop-opacity=".45"/><stop offset="1" stop-color="#fff0ce" stop-opacity="0"/></radialGradient>
+              <pattern id="lights" width="17" height="14" patternUnits="userSpaceOnUse"><rect width="5" height="4" fill="#ffe0a5" opacity=".8"/><rect x="9" y="7" width="5" height="4" fill="#ddbcfa" opacity=".5"/></pattern>
+            </defs>
+            <rect width="480" height="148" fill="url(#sky)"/>
+            <circle cx="344" cy="56" r="76" fill="url(#glow)"/><circle cx="344" cy="56" r="23" fill="#fff1cc"/>
+            <path d="M0 95H68V85H83V94H152V99H189V93H229V75H234V65H236V75H243V106H283V96H310V110H363V87H384V68H411V111H450V81H480V148H0" fill="#595080" opacity=".55"/>
+            <g fill="#312e52"><path id="city" d="M0 72H36V118H65V105H94V126H125V117H185V88H211V139H260V109H286V120H308V95H335V130H367V103H401V82H420V108H447V52H480V148H0" />
+            </g><use href="#city" fill="url(#lights)" style="opacity:.45;fill:url(#lights)"/>
+            <path d="M0 14Q163 108 480 0M0 30Q164 125 480 20" stroke="#222037" stroke-width="1.6" fill="none"/>
+            <path d="M70 148V30M53 40H89M58 32V40M81 32V39" stroke="#29263e" stroke-width="5"/>
+            <g fill="#fff3e5"><circle cx="208" cy="23" r="1"/><circle cx="321" cy="15" r="1.2"/><circle cx="145" cy="39" r="1.2"/><circle cx="27" cy="55" r="1"/><circle cx="409" cy="40" r="1.5"/><path d="m267 35 1.5 4.5 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/></g>
+            <path d="M0 141H480" stroke="#191922" stroke-width="14"/>
+          </svg>
+          <div><small>EP. 01　 /　 천문부</small><strong>옥상에서 보낸 여름</strong></div>
+        </div>
+        <div class="log" role="log" aria-label="Chat messages">
+          <p class="narration">종이 울리고, 약속한 일곱 시가 됐다.</p>
+          <div class="message"><button class="face"><img alt="윤슬" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjZmZjNmE0Ii8+PHBhdGggZmlsbD0iIzg1NGQ0MyIgZD0iTTggNjRWMjlhMjQgMjQgMCAwIDEgNDggMHYzNSIvPjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjM3IiByeD0iMTYiIGZpbGw9IiNmZmUzYzUiLz48cGF0aCBmaWxsPSIjODU0ZDQzIiBkPSJNMTIgMzJRMTAgOSAzMiA4UTU1IDkgNTIgMzJRMzkgMjkgMzQgMTlRMjYgMjkgMTIgMzIiLz48ZyBmaWxsPSIjMjcyMzM1Ij48Y2lyY2xlIGN4PSIyNSIgY3k9IjM1IiByPSIyIi8+PGNpcmNsZSBjeD0iNDAiIGN5PSIzNSIgcj0iMiIvPjwvZz48cGF0aCBkPSJNMjggNDJxNCA0IDggMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA1ZDViIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMTIgNjRxMjAtMjEgNDAgMCIgZmlsbD0iI2ZmYzc2OSIvPjwvc3ZnPgo="></button><div><b>윤슬</b><p>오늘 별똥별 떨어진대. 너 소원 생각했어?</p></div></div>
+          <div class="message"><button class="face"><img alt="이로운" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjYTVkOWQ2Ii8+PHBhdGggZmlsbD0iIzM0M2Y2NSIgZD0iTTggNjRWMjlhMjQgMjQgMCAwIDEgNDggMHYzNSIvPjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjM3IiByeD0iMTYiIGZpbGw9IiNmZmUzYzUiLz48cGF0aCBmaWxsPSIjMzQzZjY1IiBkPSJNMTIgMzJRMTAgOSAzMiA4UTU1IDkgNTIgMzJRMzkgMjkgMzQgMTlRMjYgMjkgMTIgMzIiLz48ZyBmaWxsPSIjMjcyMzM1Ij48Y2lyY2xlIGN4PSIyNSIgY3k9IjM1IiByPSIyIi8+PGNpcmNsZSBjeD0iNDAiIGN5PSIzNSIgcj0iMiIvPjwvZz48cGF0aCBkPSJNMjggNDJxNCA0IDggMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA1ZDViIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMTIgNjRxMjAtMjEgNDAgMCIgZmlsbD0iIzY4NzJjZSIvPjwvc3ZnPgo="></button><div><b>이로운</b><p>둘 다 옥상이지? 망원경 들고 올라갈게.</p></div></div>
+          <p class="narration">윤슬이 문득 네 쪽으로 몸을 기울인다.</p>
+        </div>
+        <div class="composer"><div class="row"><div class="area" data-testid="composer-input-box"><textarea aria-label="체험용 대화 입력" placeholder="내용 입력하기" maxlength="5000" rows="2"></textarea><button id="send" type="button" title="체험방에서 진행" data-testid="chat-send-button" aria-label="Send">▶</button></div></div></div>
+      </div>
+      <div class="safe">이 대화방은 예시예요. 제타로 전송되지 않아요.</div>
+    </div>
+  </section>
+  <section class="info" id="install"><small>01　/　SETUP</small><h2>Chrome에 설치하기</h2>
+    <ol><li>받은 ZIP 파일의 압축을 풀고 <code>extension</code> 폴더 안에 <code>manifest.json</code>이 있는지 확인해요.</li>
+    <li>PC Chrome 주소창에 <code>chrome://extensions</code>를 입력하고 오른쪽 위의 <b>개발자 모드</b>를 켜요.</li>
+    <li><b>압축해제된 확장 프로그램을 로드합니다</b>를 눌러 <code>extension</code> 폴더를 선택해요. 이 폴더는 그대로 보관하세요.</li>
+    <li>열어 둔 제타 탭을 새로고침한 뒤 작품 소개를 한 번 열고 대화방으로 돌아오세요. 입력창 위에 <code>*지문*</code> 버튼이 나타나요.</li></ol>
+    <p>업데이트할 때는 원래 로드한 폴더를 백업하고 그 안의 파일을 새 extension 폴더의 내용으로 교체하세요. 확장 관리 화면에서 Zeta Writer를 새로고침한 뒤 제타 탭도 새로고침하세요.</p>
+  </section>
+  <section class="info" id="tips"><small>02　/　PLAY</small><h2>직접 쓰면서 익히기</h2>
+    <dl><dt>Tab</dt><dd>커서 자리에 <code>**</code>를 넣고 그 사이에서 써요. 내용을 쓰고 바로 Enter로 보내거나 Tab으로 한 칸 띄워 대사를 이어요. 비어 있을 때 Tab이나 Backspace로 취소해요.</dd>
+    <dt>드래그 + Tab</dt><dd>문장을 드래그하고 Tab을 누르거나 <code>*지문*</code> 버튼을 누르면 선택한 부분을 별표로 감싸요. 이미 지문인 <code>*살짝 웃으며*</code>에서 <code>살짝 웃으며</code>만 선택해도, 양쪽 별표까지 선택해도 같은 방법으로 별표만 뺄 수 있어요.</dd>
+    <dt>내 설정</dt><dd>제타 대화방 메뉴에서 ‘대화 프로필’을 한 번 열고 돌아오세요. 현재 선택된 이름과 설명이 인물 목록 맨 위에 나타나요. 체험방에서는 서하로 연습해요. 빈 입력창에서 /나를 입력하면 내 설정이 바로 열려요.</dd>
+    <dt>인물 자동 등록</dt><dd>대화 중 아바타나 화자 이름표에서 읽은 이름을 방별로 모아요. 새로 감지된 사람은 ‘새 인물’로 표시하고, 소개를 열면 표시가 사라져요. 지문에서만 언급한 이름은 추가하지 않아요. 스크롤해서 이전 대화가 사라져도 이번 브라우저 세션 동안 이름이 남아요. 체험방은 예시 소개 다섯 개로 시작해요. ‘여섯 번째 인물 등장’을 눌러 새 이름이 등록되는 모습을 볼 수 있어요.</dd>
+    <dt>/ 이름 검색</dt><dd>빈 입력창이나 공백 뒤에서 <code>/한결</code>을 입력해 보세요. 이름이나 실명, 활동명이 한 명과 정확히 일치하면 소개가 바로 열려요. ‘부장’처럼 일부만 입력했을 때는 ↑ ↓로 고르고 Enter를 눌러요. 단어 중간에서는 Ctrl + /로 열 수 있어요.</dd>
+    <dt>//</dt><dd>맨 앞이나 공백 뒤에 슬래시 자체를 쓰려면 두 번 누르세요. 날짜나 주소 안의 슬래시는 한 번만 누르면 돼요. @와 #은 그대로 쓸 수 있어요.</dd>
+    <dt>내 대사 없이 진행</dt><dd>입력창이 비면 ▶ 옆에 단축키가 보여요. <code>Ctrl</code>과 <code>Enter</code>를 함께 눌러 다음 장면으로 넘어가세요. Mac에서는 Control 키를 써요. 체험방에는 예시 장면 세 개가 있어요. 실제 방에서는 제타의 ▶ 버튼을 직접 누를 때와 같은 이용 한도나 비용이 적용될 수 있어요. 방향키로 AI 추천을 요청하지 않아요.</dd>
+    <dt>입력창 복귀</dt><dd>제타에서 대사를 보내거나 다음 장면으로 넘어간 뒤 입력창이 잠깐 비활성화되면 같은 방에서 입력을 이어갈 수 있도록 도와줘요. 다른 곳을 클릭하거나 탭을 바꾸면 복귀를 취소해요.</dd>
+    <dt>인물 버튼</dt><dd>여러 명을 비교할 때는 입력창 위 ‘인물’을 누르세요. 성격이나 역할 등 소개에서 뽑은 문장을 보여줘요. 이름을 누르면 전체 소개를 읽을 수 있어요. 항목 구분이 모호한 글은 원문으로 열려요. 다른 사람을 보려면 ‘목록’을 누르세요.</dd>
+    <dt>이름에 마우스 올리기</dt><dd>작품 프로필을 방문하면 공개된 소개가 연결돼요. 아직 소개가 없으면 화면에 남은 최근 대사를 보여줘요. 대화방으로 바로 들어갔다면 작품 제목을 눌러 공개 소개를 한 번 볼 수 있어요.</dd>
+    <dt>Esc</dt><dd>목록과 상세 어디서든 한 번 누르면 쓰던 자리로 돌아와요. 체험방에서 ‘잠깐 ’을 쓰고 /한결을 입력해 보세요. Esc를 한 번 누르고 바로 ‘기다려’를 이어 쓰면 ‘잠깐 기다려’가 돼요. 닫힌 상태에서 Enter는 제타의 원래 동작을 따라요. Shift + Tab으로 입력창을 벗어날 수 있어요.</dd>
+</dl>
+  </section>
+  <section class="info"><small>03　/　PRIVACY</small><h2>내 기기에 남는 정보</h2>
+    <p>인물 도감은 이 브라우저에서 공개 소개의 문장을 골라 보여줘요. 확장 프로그램은 대화나 인물 소개를 외부 서버에 보내지 않아요. 사용 설정은 이 브라우저에 저장돼요. 방별로 연결한 내 대화 프로필, 자동 인식한 이름과 열어 본 작품의 공개 소개는 브라우저 세션 동안만 기억해요. 도구 모음의 확장 아이콘에서 인물 검색과 대사 없이 진행 단축키를 각각 끄거나 정보 기억을 끄고 저장한 항목을 지울 수 있어요.</p>
+    <p>공개 소개가 없는 인물은 현재 화면에 남은 최근 대사를 참고해요. 발췌할 문장이 없는 소개는 인물 이름을 눌러 전체 내용을 확인하세요. 이 체험방의 변경 사항은 페이지를 새로고침하면 초기화돼요.</p>
+  </section>
+</main><footer>Zeta Writer　·　비공식 Chrome 확장 프로그램</footer>
+<script>
+// Pure text operations. Offsets are UTF-16, just like textarea.selectionStart.
+(() => {
+  function pairs(value) {
+    const spans = [];
+    let open = -1;
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] !== '*' || value[i - 1] === '\\') continue;
+      if (open >= 0) {
+        spans.push([open, i]);
+        open = -1;
+      } else open = i;
+    }
+    return { spans, open };
+  }
+  function currentSpan(value, cursor) {
+    return pairs(value).spans.find(([a, b]) => a < cursor && cursor <= b);
+  }
+  // Return a minimal replacement. null means the operation would split existing markup.
+  function toggle(value, start, end = start) {
+    const { spans, open } = pairs(value);
+    const inside = currentSpan(value, start);
+    if (start !== end) {
+      // A drag may include both markers or just the entire text between them.
+      const chosen = spans.find(
+        ([a, b]) => (a === start && b + 1 === end) || (a + 1 === start && b === end),
+      );
+      if (chosen) {
+        const [a, b] = chosen;
+        return { from: a, to: b + 1, text: value.slice(a + 1, b), start: a, end: b - 1 };
+      }
+      if (inside || (open >= 0 && start > open) || value.slice(start, end).includes('*')) return null;
+      return { from: start, to: end, text: '*' + value.slice(start, end) + '*', start: end + 2 };
+    }
+    if (inside) {
+      const [a, b] = inside;
+      return b === a + 1 ? { from: a, to: b + 1, text: '', start: a } : { start: b + 1 };
+    }
+    if (open >= 0 && open < start) return { from: start, to: start, text: '*', start: start + 1 };
+    return { from: start, to: start, text: '**', start: start + 1 };
+  }
+  // Tab inserts both marks before typing. Enter remains entirely under the site's control.
+  function actionEdit(value, start, end, spacing, autoGap = -1, limit = -1) {
+    const edit = toggle(value, start, end);
+    if (!edit || start !== end) return edit;
+    const span = currentSpan(value, start);
+    if (span && edit.text === '' && span[0] === autoGap + 1 && value[autoGap] === ' ') {
+      // Cancel only the extra space that was inserted with this pair.
+      return { ...edit, from: autoGap, start: autoGap };
+    }
+    if (!spacing) return edit;
+    const fits = (n) => limit < 0 || value.length + n <= limit;
+    const atEnd = start === value.length;
+    if (atEnd && edit.text === '**' && start && !/\s$/.test(value) && fits(3)) {
+      return { ...edit, text: ' **', start: start + 2, autoGap: start };
+    }
+    if (!span || start !== span[1] || edit.text !== undefined) return edit;
+    const after = span[1] + 1;
+    if (value[after] === ' ') return { start: after + 1 };
+    if (after === value.length && fits(1)) {
+      return { from: after, to: after, text: ' ', start: after + 1 };
+    }
+    return edit;
+  }
+
+  function isEmptyPair(value, start, end) {
+    if (start !== end || value[start - 1] !== '*' || value[start] !== '*') return false;
+    const span = currentSpan(value, start);
+    return !!span && span[1] === span[0] + 1;
+  }
+
+  // Keep punctuation in URLs, dates, fractions and selections intact.
+  function canStartLookup(value, start, end) {
+    return start === end && (start === 0 || /\s/u.test(value[start - 1]));
+  }
+  function isLookupKey(event, value = '', start = 0, end = start) {
+    if (event.metaKey || event.altKey || event.shiftKey || event.isComposing || event.keyCode === 229)
+      return false;
+    if (event.ctrlKey) return event.code === 'Slash' || event.key === '/';
+    return event.key === '/' && canStartLookup(value, start, end);
+  }
+  function splitDialogue(value) {
+    let pos = 0;
+    const parts = [];
+    for (const [a, b] of pairs(value).spans) {
+      if (a > pos) parts.push({ text: value.slice(pos, a) });
+      parts.push({ action: true, text: value.slice(a + 1, b) || '지문 입력' });
+      pos = b + 1;
+    }
+    if (pos < value.length) parts.push({ text: value.slice(pos) });
+    return parts;
+  }
+  // Keep the public text for the reader. Normalization below is for display only.
+  function publicIntro(source) {
+    return source.split(/\r?\n/)
+      .filter((line) => !/^\s*[-•·\s]*(?:비공개|공개하지 않음|비공개 설정)[.!\s]*$/.test(line))
+      .join('\n').trim();
+  }
+
+  // Only exact headings qualify. Do not infer a relationship from another person's name.
+  const personalityHeadings = ['성격과 말투', '성격 및 말투', '성격·말투', '성격/말투', '성격 & 말투'];
+  const priority = [
+    [...personalityHeadings, '성격', '성향'],
+    ['역할', '직업', '포지션'],
+    ['나와의 관계', '유저와의 관계'],
+    ['특징', '특이사항', '특이 사항'],
+    ['말투'],
+    ['소속', '학교', '문파'],
+  ];
+  const known = [
+    ...priority.flat(), '정보', '기본 정보', '인물 정보', '외모 및 복장', '실명', '활동명', '관계', '인간관계', '가족관계', '배경', '이름', '성별', '나이',
+    '학년', '학년·반', '외모', '외형', '취미', '좋아하는 것', '싫어하는 것',
+    '생일', '신장', '키', '몸무게', '체중', '기타', '설정', '소개',
+  ].join('|');
+  const heading = new RegExp('^(' + known + ')(?:\\s+[-–—]\\s+(.+))?$', 'u');
+  const marked = new RegExp('^(?:\\*\\*|【|\\[)(' + known + ')[:：]?(?:\\*\\*|】|\\])\\s*[:：]?\\s*(.*)$', 'u');
+  // Treat a named relationship as one field, even in a single-line profile.
+  const field = new RegExp(
+    '(?:^|[ \\t·•|])(' + known +
+    '|[\\p{L}\\d]{1,24}(?:과의|와의|의)\\s*관계|[\\p{L}\\d]{1,16})[ \\t]*[:：]', 'gu',
+  );
+  // Detect the shape of a heading separately from the choice of preview field.
+  const cleanLine = (s) => s.replace(/[\u200B\uFEFF]/gu, '').trim();
+  const divider = /^(?:-{3,}|\*{3,}|_{3,}|─{3,})$/u;
+  const titleLike = (s) => s.length <= 24 &&
+    /^[\p{L}][\p{L}\d /·&_-]*$/u.test(s) && !/(?:이다|한다|했다|였다|입니다|해요)$/u.test(s);
+  const markupTitle = /^(?:#{1,6}\s+(.+?)|\*\*(.+?)\*\*|【(.+?)】|\[(.+?)\])$/u;
+  const basicLine = /^(?:\d{1,3}\s*(?:살|세)\s*(?:\([^()\n]{1,15}\)|[초중고대]\d(?:학년)?)?|\d{1,3}\s*(?:살|세)?\s*[|｜]\s*(?:남|여|남성|여성|남자|여자)(?:\s*[|｜]\s*[^|｜\n]{1,18})?)$/u;
+  function plainLine(raw) {
+    return cleanLine(raw).replace(/^>\s*/u, '').replace(/^\*\*(.+)\*\*$/u, '$1').trim();
+  }
+  function basicInfo(text) {
+    const first = plainLine((text || '').trim().split('\n', 1)[0]);
+    return basicLine.test(first) ? first : '';
+  }
+
+  // HTML marks survive as line numbers only. Do not store HTML or reuse headings across plots.
+  // For plain text require at least two different cards and two different following values.
+  function withHeadings(cards) {
+    const evidence = new Map();
+    const separated = new Set();
+    const candidates = cards.map(({ text = '', name }) => {
+      const lines = text.split(/\r?\n/u).map(cleanLine);
+      const hits = [];
+      for (let i = 0; i < lines.length - 1; i++) {
+        const label = lines[i];
+        if (!titleLike(label) || label === name || label.length > 12) continue;
+        const boundary = !i || !lines[i - 1] || divider.test(lines[i - 1]);
+        if (!boundary && heading.test(lines[i - 1])) continue;
+        let next = i + 1;
+        while (next < lines.length && !lines[next]) next++;
+        const value = lines[next];
+        if (!value || divider.test(value) || heading.test(value) || label === value) continue;
+        if (boundary) separated.add(label);
+        if (!evidence.has(label)) evidence.set(label, new Map());
+        evidence.get(label).set(name, value);
+        hits.push([i, label]);
+      }
+      return hits;
+    });
+    const shared = new Set();
+    for (const [label, values] of evidence) {
+      // If the site removed blank lines, require a third independent card.
+      const threshold = separated.has(label) ? 2 : 3;
+      if (values.size >= threshold && new Set(values.values()).size >= 2) shared.add(label);
+    }
+    return cards.map((card, i) => {
+      const lines = new Set(card.headings || []);
+      for (const [line, label] of candidates[i]) if (shared.has(label)) lines.add(line);
+      return lines.size ? { ...card, headings: [...lines] } : card;
+    });
+  }
+
+  // A colon supplies a clear boundary even for a title we have never seen.
+  // Without it, require a complete known title, not a prefix like "성격은".
+  const icon = /[\p{So}\p{Sk}•‣※][\p{So}\p{Sk}\uFE0F\u200D•‣※]{0,11}[ \t]*/gu;
+  const colonTitle = /^(?:\*\*)?(\p{L}[\p{L}\d \t·/&／_-]{0,39}?)(?:\*\*)?[ \t]*[:：](?:\*\*)?/u;
+  const bareTitle = new RegExp(
+    '^(?:\\*\\*)?(' + known + '|성별[/／]나이)(?:\\*\\*)?(?=\\s|[-–—]|$)', 'u',
+  );
+  function iconFields(line) {
+    const markers = [...line.matchAll(icon)];
+    if (!markers.length || markers[0].index !== 0) return [];
+    const parts = [];
+    let start = 0;
+    for (const [i, marker] of markers.entries()) {
+      const offset = marker.index + marker[0].length;
+      const segment = line.slice(offset, markers[i + 1]?.index);
+      const key = colonTitle.exec(segment) || bareTitle.exec(segment);
+      if (!key) {
+        if (!i) return [];
+        continue; // Ordinary symbols in a value stay in the text slice.
+      }
+      if (parts.length) parts.at(-1).body = line.slice(start, marker.index).trim();
+      parts.push({ label: key[1].trim(), body: '' });
+      start = offset + key[0].length;
+    }
+    parts.at(-1).body = line.slice(start).trim();
+    return parts;
+  }
+
+  // Only a leading bullet starts a list. Preserve negative numbers and internal hyphens.
+  function bulletItems(body) {
+    const prefix = /^[-•‣–—][ \t]*(?=\p{L})/u;
+    const trimmed = body.trim();
+    if (!prefix.test(trimmed)) return [];
+    return trimmed.replace(prefix, '').split(/\s+[-•‣–—][ \t]*(?=\p{L})/u);
+  }
+
+  function sections(text, headings = []) {
+    const parts = [];
+    const hints = new Set(headings);
+    const lines = text.split(/\r?\n/u);
+    function add(label, body) {
+      parts.push({ label, body });
+    }
+    let gap = false;
+    for (const [index, raw] of lines.entries()) {
+      const line = cleanLine(raw).replace(/^학년\s*[./·]\s*반(?=\s*[:：]|$)/u, '학년·반');
+      if (!line || divider.test(line)) {
+        gap = true;
+        continue;
+      }
+      const decorated = iconFields(line);
+      if (decorated.length) {
+        gap = false;
+        parts.push(...decorated);
+        continue;
+      }
+      const afterGap = gap;
+      gap = false;
+      const stripped = line.replace(/^(?:#{1,6}\s*|[-•·]\s+)/u, '');
+      const title = marked.exec(stripped) || heading.exec(stripped);
+      if (title) {
+        add(title[1], title[2] || '');
+        continue;
+      }
+      const styled = markupTitle.exec(line);
+      const label = styled ? styled.slice(1).find(Boolean).replace(/[:：]$/u, '').trim() : line;
+      if ((styled || hints.has(index)) && titleLike(label) && index < lines.length - 1) {
+        add(label, '');
+        continue;
+      }
+      // A compound key must not collapse to the last word before the colon.
+      const compound = /^([\p{L}\d][\p{L}\d ·/／&_-]{0,38}?)\s*[:：]\s*(.*)$/u.exec(stripped);
+      const fields = [...stripped.matchAll(field)];
+      const isCompound = compound && (
+        /[/／]|(?:을|를|에|에게|에게서|에서|와|과)\s+\S+\s+/u.test(compound[1]) ||
+        /(?:의|와|과|대한|보는)\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)$/u.test(compound[1])
+      );
+      if (compound && (!fields.length || (fields[0].index && isCompound))) {
+        add(compound[1], compound[2]);
+      } else if (fields.length) {
+        if (fields[0].index) add('', stripped.slice(0, fields[0].index).replace(/[·•|]\s*$/u, ''));
+        fields.forEach((m, i) => add(m[1], stripped.slice(m.index + m[0].length, fields[i + 1]?.index)));
+      } else {
+        const previous = parts.at(-1);
+        const content = plainLine(raw);
+        // An unclassified paragraph is independent. Never attach it to the previous heading.
+        if (!previous || (afterGap && previous.body.trim() && previous.label)) add('', content);
+        else previous.body += (afterGap ? '\n\n' : '\n') + content;
+      }
+    }
+    return parts.map(({ label, body }) => ({ label, body: body.trim().replace(/\s+[·•|]$/u, '') }));
+  }
+  function sentences(text) {
+    return text.split(/(?:\n+|(?<=[.!?。？！])\s+|(?<=다\.)(?=[가-힣]))/u)
+      .map((s) => s.trim().replace(/^[-•·*]\s+/u, ''))
+      .filter(Boolean);
+  }
+
+  function shorten(sentence, limit = 58) {
+    const chars = Array.from(sentence);
+    if (chars.length <= limit) return sentence;
+    const prefix = chars.slice(0, limit - 1).join('');
+    const stop = prefix.lastIndexOf(' ');
+    return (stop > prefix.length / 2 ? prefix.slice(0, stop) : prefix).trimEnd() + '…';
+  }
+
+  function extract(body, pair = false) {
+    const items = pair ? bulletItems(body) : [];
+    if (items.length > 1) {
+      const two = items.slice(0, 2).join(' · ');
+      return Array.from(two).length <= 58 ? two : shorten(items[0]);
+    }
+    if (items.length === 1) body = items[0];
+    const content = pair ? body.split(/(?:^|\s)[가-힣]{2,12}[-–—]\s/u)[0] : body;
+    const [first = '', second] = sentences(content);
+    const both = first + ' ' + second;
+    return pair && second && Array.from(both).length <= 58 ? both : shorten(first);
+  }
+
+  // Reject whole metadata lines only. Never strip fragments from narrative sentences.
+  function metadata(line, name) {
+    const value = line.replace(/[.。]$/u, '').trim();
+    if (value === name || basicLine.test(value)) return true;
+    // A separate full name can precede the age line in a profile.
+    const specs = /(?:남성|여성|남자|여자|남|여)|(?:만\s*)?\d+(?:\.\d+)?\s*(?:세|살|cm|kg|㎝|㎏|센티|킬로)/giu;
+    if (!name || !value.startsWith(name + ' ')) {
+      return !value.replace(specs, '').replace(/[\s,·/|()，\\]+/gu, '');
+    }
+    const suffix = value.slice(name.length).trim();
+    const tail = suffix.replace(specs, '').replace(/[\s,·/|()，\\]+/gu, '');
+    return !tail || (/[\d]/u.test(suffix) && /^[\p{L}·-]{1,16}$/u.test(tail));
+  }
+
+  const unavailable = /^(?:없음|미상|비공개|[-?]+)[.]?$/u;
+  function overview(card, parsed) {
+    const { text = '', name = '', source } = card;
+    if (source === '최근 대사') {
+      const line = extract(text.replace(/^“|”$/gu, ''));
+      return { label: source, excerpt: '“' + line + '”' };
+    }
+    if (source === '자동 등록') return { label: source, excerpt: text };
+    const parts = parsed || sections(text, card.headings);
+    for (const group of priority) {
+      for (const label of group) {
+        const part = parts.find((p) => p.label === label && p.body && !unavailable.test(p.body));
+        if (!part) continue;
+        // The first bullet often contains both personality and speech style.
+        const excerpt = personalityHeadings.includes(label)
+          ? extract(part.body.split('\n')[0]) : extract(part.body, true);
+        if (excerpt) return { label, excerpt };
+      }
+    }
+    for (const part of parts) {
+      if (!['', '소개', '기타', '배경', '설정', '취미', '좋아하는 것'].includes(part.label)) continue;
+      const lines = sentences(part.body);
+      const line = lines.find((s, i) => {
+        if (metadata(s, name) || /^#{1,6}\s/u.test(s)) return false;
+        const next = lines[i + 1];
+        return !(name && s.startsWith(name + ' ') && /^[\p{L}·-]{1,16}$/u.test(s.slice(name.length + 1))
+          && next && metadata(next, '') && /\d/u.test(next));
+      });
+      if (line) return { label: part.label || '원문', excerpt: shorten(line) };
+    }
+    // Prose sometimes continues below an age or appearance field.
+    for (const part of parts) {
+      if (!/^(이름|나이|성별|키|신장|몸무게|체중|외형|외모)$/u.test(part.label)) continue;
+      const lines = sentences(part.body);
+      const prose = lines.slice(1).find((s) => !metadata(s, name) && !/관계\s*[:：]/u.test(s));
+      if (prose) return { label: '원문', excerpt: shorten(prose) };
+    }
+    return { label: '공개 소개', excerpt: '소개 전체 보기' };
+  }
+
+  // Preview and reader are independent. One useful field can make a good
+  // preview even when the whole introduction is better read as prose.
+  function structured(parts) {
+    const labels = new Set();
+    for (const [index, { label, body }] of parts.entries()) {
+      if (!label && index === 0) continue; // optional opening line
+      if (!label || !body || labels.has(label) || !titleLike(label)) return false;
+      labels.add(label);
+    }
+    return labels.size >= 2;
+  }
+
+  function readerSections(card) {
+    if (card.source === '최근 대사' || card.source === '자동 등록' || card.layout?.list?.length)
+      return [];
+    const parts = sections(card.text || '', card.headings);
+    return structured(parts) ? parts : [];
+  }
+
+  // A single short, explicit role helps tell similar personalities apart.
+  // Do not shorten it or lift a relationship out of someone else's bio.
+  function quickView(card) {
+    const parts = card.source === '공개 소개' ? sections(card.text || '', card.headings) : undefined;
+    const preview = overview(card, parts);
+    if (!parts) return preview;
+    // For uncertain fields keep the whole source line, not an isolated fragment.
+    const clear = structured(parts);
+    if (!clear && (preview.label === '공개 소개' || preview.label === '원문') &&
+        parts.some((p) => p.label && !heading.test(p.label))) {
+      const titles = new Set(parts.map((p) => p.label).filter(Boolean));
+      const raw = sentences(card.text).find((line) =>
+        !metadata(line, card.name) && !titles.has(plainLine(line)) &&
+        !heading.test(line) && !/^#{1,6}\s/u.test(line) && !divider.test(line));
+      if (raw) return { label: '원문', excerpt: shorten(raw) };
+    }
+    let hint = basicInfo(card.text);
+    if (priority[0].includes(preview.label) && clear) {
+      const role = parts.find(({ label, body }) =>
+        priority[1].includes(label) && Array.from(body).length <= 14 &&
+        !body.includes('\n') && !preview.excerpt.includes(body) && !unavailable.test(body));
+      if (role) hint = role.body;
+    }
+    return { ...preview, hint };
+  }
+
+  // Search a visible introduction without treating the term as the owner's role.
+  function matchExcerpt(text, query) {
+    const at = text.toLowerCase().indexOf(query);
+    if (at < 0) return '';
+    const before = text.slice(0, at).split('\n').pop();
+    const after = text.slice(at + query.length).split('\n')[0];
+    const left = Array.from(before);
+    const prefix = (left.length > 18 ? '…' : '') + left.slice(-18).join('');
+    return shorten(prefix + text.slice(at, at + query.length) + after);
+  }
+  // Only a declared name identifies a character. A mention in prose is a search hit.
+  function directMatch(matches, query) {
+    if (!query) return;
+    const exact = matches.filter((card) => {
+      if (card.name.trim().toLowerCase() === query) return true;
+      if (card.self) return query === '나' || query === '내';
+      if (card.source !== '공개 소개' || !card.text) return false;
+      return sections(card.text, card.headings).some(({ label, body }) =>
+        ['이름', '실명', '활동명'].includes(label) && body.toLowerCase() === query);
+    });
+    if (exact.length === 1) return exact[0];
+  }
+
+  function combine(profile, speakers) {
+    const cards = new Map();
+    for (const name of speakers) cards.set(name, { name, text: '', source: '대화 중' });
+    for (const card of profile) cards.set(card.name, { ...card, source: '공개 소개' });
+    return [...cards.values()];
+  }
+  function keyAction(event, menu, tabEnabled) {
+    if (
+      event.isComposing ||
+      event.keyCode === 229 ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    )
+      return;
+    if (menu)
+      return ['Escape', 'ArrowUp', 'ArrowDown', 'Enter'].includes(event.key) ? event.key : undefined;
+    if (event.key === 'Tab' && tabEnabled) return 'toggle';
+  }
+  globalThis.ZW = {
+    pairs,
+    currentSpan,
+    toggle,
+    actionEdit,
+    isEmptyPair,
+    canStartLookup,
+    isLookupKey,
+    splitDialogue,
+    publicIntro,
+    basicInfo,
+    withHeadings,
+    sections,
+    bulletItems,
+    matchExcerpt,
+    overview,
+    quickView,
+    readerSections,
+    directMatch,
+    combine,
+    keyAction,
+  };
+})();
+
+</script><script>
+(() => {
+  function findInput(doc = document) {
+    const inputs = [...doc.querySelectorAll('textarea')].filter(
+      (t) =>
+        !t.readOnly &&
+        !t.disabled &&
+        t.getBoundingClientRect().width > 60 &&
+        !t.closest('[role="dialog"], dialog') &&
+        getComputedStyle(t).visibility !== 'hidden',
+    );
+    const exact = inputs.filter((t) => t.placeholder === '내용 입력하기');
+    if (exact.length === 1) return exact[0];
+    if (
+      inputs.length === 1 &&
+      doc.querySelector('[aria-label="Chat messages"]') &&
+      /메시지 입력|대화 입력|내용을 입력|type a message|send a message|メッセージを入力/i.test(
+        inputs[0].placeholder,
+      )
+    )
+      return inputs[0];
+  }
+  const log = '[aria-label="Chat messages"]';
+  // Only consider a designated speaker or an avatar. Do not mine dialogue for names.
+  const speakerLabels = [
+    '[data-speaker-name]',
+    '[data-character-name]',
+    '[data-testid="speaker-name"]',
+    '[data-testid="character-name"]',
+    '[data-role="speaker-name"]',
+    '.speaker-name',
+    '.character-name',
+    '.message > div > b:first-child:has(+ p)',
+  ];
+  const labels = speakerLabels.map((selector) => log + ' ' + selector).join(',');
+  function speakerRows(doc = document) {
+    const rows = [];
+    const add = (raw, body) => {
+      const name = raw?.trim();
+      if (
+        !name ||
+        name.length > 60 ||
+        /[\r\n]/.test(name) ||
+        /^(?:avatar|profile|프로필|image|이미지|user|나|me|guest|사용자|내레이션|나레이션|시스템|system)$/i.test(
+          name,
+        )
+      )
+        return;
+      rows.push({ name, body });
+    };
+    for (const img of doc.querySelectorAll(log + ' button img[alt]')) {
+      add(img.alt, img.closest?.('button')?.nextElementSibling);
+    }
+    for (const label of doc.querySelectorAll(labels)) {
+      const raw =
+        label.getAttribute('data-speaker-name') ||
+        label.getAttribute('data-character-name') ||
+        label.textContent;
+      if (label.closest?.('[data-author="user"],[data-role="user"],[data-is-user="true"]')) continue;
+      add(raw, label.parentElement);
+    }
+    return rows;
+  }
+  function speakers(doc = document) {
+    return [...new Set(speakerRows(doc).map((row) => row.name))];
+  }
+  // Prefer a sibling of the native input row so the chat reflows naturally.
+  function anchor(input) {
+    let row = input.parentElement;
+    for (let i = 0; i < 4 && row?.parentElement; i++, row = row.parentElement) {
+      const parent = row.parentElement;
+      const css = getComputedStyle(parent);
+      if (
+        css.display.includes('flex') &&
+        css.flexDirection === 'column' &&
+        row.offsetWidth >= input.offsetWidth &&
+        !parent.querySelector('[aria-label="Chat messages"]')
+      )
+        return row;
+    }
+  }
+  // The blank composer's play icon is the native Send button. Never rely on
+  // button order or fall back to the adjacent Suggested replies control.
+  function advanceButton(input) {
+    if (!input.isConnected || input.disabled || input.readOnly || input.value !== '' ||
+        document.activeElement !== input) return;
+    const box = input.closest('[data-testid="composer-input-box"]');
+    if (!box || box.querySelectorAll('textarea').length !== 1) return;
+    const buttons = box.querySelectorAll('button[data-testid="chat-send-button"]');
+    if (buttons.length !== 1) return;
+    const button = buttons[0];
+    if (button.getAttribute('aria-label') !== 'Send' || button.disabled ||
+        button.getAttribute('aria-disabled') === 'true' || button.getAttribute('aria-busy') === 'true')
+      return;
+    const rect = button.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const visible = document.elementFromPoint(rect.left + rect.width/2, rect.top + rect.height/2);
+    if (visible && button.contains(visible)) return button;
+  }
+  function applyEdit(input, edit) {
+    if (!input.isConnected || input.disabled || input.readOnly) return '입력창을 다시 확인해 주세요.';
+    if (!edit) return '일반 문장이나 지문 한 개를 통째로 선택해 주세요.';
+    const { from, to, text, start, end = start } = edit;
+    const value = input.value;
+    input.focus({ preventScroll: true });
+    if (text !== undefined) {
+      const next = value.slice(0, from) + text + value.slice(to);
+      if (input.maxLength >= 0 && next.length > input.maxLength)
+        return '입력 가능한 길이를 초과했어요.';
+      input.setSelectionRange(from, to);
+      // Chrome keeps the user's undo history with insertText, unlike assigning .value.
+      try {
+        document.execCommand('insertText', false, text);
+      } catch {}
+      if (input.value === value && next !== value) {
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(input, next);
+        input.dispatchEvent(
+          new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }),
+        );
+      }
+      if (input.value !== next) return '제타가 내용을 변경했어요. 입력창을 확인해 주세요.';
+    }
+    input.setSelectionRange(start, end);
+  }
+  Object.assign(ZW, { findInput, speakers, speakerRows, anchor, advanceButton, applyEdit });
+})();
+
+</script><script>
+// Discover names in the current chat. A quotation is read on demand, never sent to storage.
+(() => {
+  function recentLines(names, doc = document) {
+    const linesByName = new Map();
+    const wanted = new Set(names);
+    if (!wanted.size) return linesByName;
+    for (const { name, body } of ZW.speakerRows(doc).reverse()) {
+      if (!wanted.has(name)) continue;
+      const lines = body?.innerText
+        ?.split(/\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!lines || lines[0] !== name) continue;
+      const quote = lines.slice(1).join(' ');
+      if (!quote) continue;
+      linesByName.set(name, quote);
+      wanted.delete(name);
+      if (!wanted.size) break;
+    }
+    return linesByName;
+  }
+
+  function watchRoster(options, changed) {
+    const seen = new Set(options.seen || []);
+    const fresh = new Set();
+    let initialized = false;
+    let timer;
+    function scan() {
+      clearTimeout(timer);
+      timer = null;
+      const added = [];
+      const known = new Set(options.cards.map((c) => c.name));
+      for (const name of ZW.speakers()) {
+        if (name === options.player?.name && !known.has(name)) continue;
+        if (seen.has(name) || seen.size >= 200) continue;
+        seen.add(name);
+        added.push(name);
+        if (initialized && !known.has(name)) fresh.add(name);
+      }
+      initialized = true;
+      if (!added.length) return;
+      options.remember?.(added);
+      changed();
+    }
+    const observer = new MutationObserver(() => {
+      if (!timer) timer = setTimeout(scan, 100);
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+      attributeFilter: ['alt', 'data-speaker-name', 'data-character-name', 'data-role', 'data-testid'],
+    });
+    return {
+      scan,
+      isNew: (name) => fresh.has(name),
+      hasNew: () => fresh.size > 0,
+      read: (name) => fresh.delete(name),
+      merge(names) {
+        for (const name of names || []) seen.add(name);
+        for (const card of options.cards) fresh.delete(card.name);
+      },
+      cards() {
+        return ZW.combine(options.cards, seen);
+      },
+      stop() {
+        clearTimeout(timer);
+        observer.disconnect?.();
+      },
+    };
+  }
+
+  function detail(card, quotes) {
+    if (card.text) return card;
+    const quote = (quotes || recentLines([card.name])).get(card.name);
+    if (quote) return { ...card, source: '최근 대사', text: '“' + quote + '”' };
+    return { ...card, source: '자동 등록', text: '아직 연결된 공개 소개가 없어요.' };
+  }
+  Object.assign(ZW, { watchRoster, recentLines, detail });
+})();
+
+</script><script>
+(() => {
+  ZW.styles = `
+  :host {all:initial;display:block;flex:0 0 auto;width:100%;box-sizing:border-box;position:relative;
+    color-scheme:dark;--bg:#202126;--edge:#38393f;--fg:#f2f2f6;--sub:#a9aab6;--active:#c8baff;
+    --tone:#39334c;--hover:#303138;--field:#17181d;--mint:#91e6ca;color:var(--fg);
+    font: 13px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    letter-spacing:-.025em;text-align:left;z-index:5}
+  :host([data-light]) {color-scheme:light;--bg:#fff;--edge:#e3e3ed;--fg:#1d1d29;--sub:#65667a;--active:#6246cf;
+    --tone:#ece7ff;--hover:#f3f2f9;--field:#f6f6fa;--mint:#11765d}
+  *{box-sizing:border-box} [hidden]{display:none!important}
+  button,input,textarea {font:inherit;letter-spacing:inherit;color:inherit}
+  button{border:0;cursor:pointer;padding:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:28px;border-radius:8px}
+  button:hover{background:var(--hover);color:var(--fg)}
+  button:focus-visible,input:focus,textarea:focus{outline:2px solid var(--active);outline-offset:-2px}
+  svg{flex:none;width:16px;height:16px}
+  .bar{display:flex;align-items:center;container-type:inline-size;gap:3px;padding:4px 10px 1px;color:var(--sub)}
+  .bar button{font-weight:600;font-size:12px;padding:0 8px;white-space:nowrap}
+  kbd{font:11px/16px ui-monospace,monospace;color:inherit;border:1px solid color-mix(in srgb,currentColor 27%, transparent);padding:0 4px;border-radius:5px}
+  button.active,.bar .mark {color:var(--active);background:var(--tone)}
+  .bar .mark{gap:6px;padding:0 6px 0 8px}
+  .bar .mark-label{display:inline-flex;align-items:center;gap:2px;font-weight:650}
+  .bar .mark-label svg{width:10px;height:10px}
+  .bar .mark-label path{stroke-width:3.4}
+  .bar .mark kbd{background:var(--bg);border-color:transparent}
+  .bar .mark:hover{box-shadow:inset 0 0 0 1px var(--active)}
+  .bar .mark.active{background:var(--active);color:var(--field)}
+  .bar .mark.active kbd{color:var(--active);background:var(--field)}
+  .bar .mark.active:hover{box-shadow:inset 0 0 0 1px var(--fg)}
+  .bar .mark.active:focus-visible{outline-color:var(--field)}
+  .bar .end{margin-left:auto}
+  .panel,.tip{position:absolute;bottom:calc(100% + 4px);left:9px;right:9px;background:var(--bg);border:1px solid var(--edge);
+    border-radius:17px;box-shadow:0 12px 35px #0003,0 2px 8px #0002;overflow:hidden;display:flex;flex-direction:column;
+    max-height:min(430px,56vh)}
+  .head,.foot,.row,.line{display:flex;align-items:center;gap:7px}
+  .head{padding:10px 14px 8px;border-bottom:1px solid var(--edge);font-size:14px;font-weight:700}
+  .head,.foot,.reader-actions{flex:none}
+  .head span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.4;max-height:4.2em;overflow:auto}
+  .head button{width:28px;flex:none;color:var(--sub)}
+  .head .back{order:-2;width:auto;font-size:12px;padding:0 8px 0 4px;gap:2px;background:var(--hover)}
+  .foot{padding:8px 14px;border-top:1px solid var(--edge);font-size:11px;color:var(--sub);overflow-wrap:anywhere}
+  .rows,.bio{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .rows{padding:5px}
+  .rows.direct{display:contents}
+  .row{border-radius:11px;gap:4px;padding-right:8px}
+  .row:hover{background:var(--hover)}
+  .row.selected{background:var(--tone);color:var(--active)}
+  .item{display:flex;flex:1;min-width:0;gap:9px;justify-content:flex-start;text-align:left;padding:10px 4px 10px 9px}
+  .item:hover{background:none}
+  .item>svg{width:18px;height:18px;color:var(--active)}
+  .item:hover>svg{transform:translateX(2px)}
+  .item b{font-size:13.5px;overflow-wrap:anywhere}
+  .avatar{display:grid;place-items:center;border-radius:50%;flex:0 0 30px;height:30px;font-weight:700;color:var(--mint);background:color-mix(in srgb,var(--mint) 12%, transparent)}
+  .copy{min-width:0;flex:1;display:flex;align-items:baseline;gap:0 7px;flex-wrap:wrap}
+  .item .copy em.cue{display:inline-block;border-radius:5px;padding:1px 6px;color:var(--mint);
+    background:color-mix(in srgb,var(--mint) 9%,transparent);font-weight:600;vertical-align:1px}
+  .copy .excerpt{flex-basis:100%}
+  .copy b em{font-size:10.5px}.copy b em.basics{font-size:11.5px;letter-spacing:0}
+  .excerpt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;color:var(--sub);font-size:12.5px;line-height:1.52;margin-top:3px}
+  .item em{font-size:11px;color:var(--sub);font-style:normal;margin-left:7px;font-weight:400}
+  .head .roster-title{order:-1}
+  .search{width:40%;max-width:165px;min-width:70px;border:1px solid var(--edge);background:var(--field);padding:5px 9px;border-radius:8px;font-weight:400;font-size:12px}
+  .count.fresh:after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mint);margin:0 1px 2px 5px}
+  .item .badge{color:var(--mint);font-weight:600}
+  .bio{padding:13px 17px 18px;line-height:1.72;font-size:14px;overflow-wrap:anywhere;word-break:keep-all;user-select:text;cursor:text}
+  .bio:focus{outline:none}
+  .bio:focus-visible{box-shadow:inset 0 0 0 1px var(--edge)}
+  .bio .source{color:var(--mint);font-size:11px;font-weight:600;letter-spacing:.02em;margin-bottom:7px}
+  .part{display:grid;grid-template-columns:minmax(54px,19%) minmax(0,1fr);gap:9px}
+  .part+.part{margin-top:11px;padding-top:11px;border-top:1px solid var(--edge)}
+  .term{font-size:12px;line-height:1.6;color:var(--active);padding-top:2px}
+  .part.stacked{grid-template-columns:minmax(0,1fr);gap:4px}
+  .part.stacked .term{padding-top:0;word-break:keep-all}
+  .description,.original{white-space:pre-wrap}
+  .original{line-height:1.85}
+  .original strong{color:var(--active);font-weight:700}
+  .source-bullet::before{content:'• ';color:var(--active)}
+  .bullets{margin:0;padding-inline-start:1.2em;list-style:disc}
+  .bullet::marker{color:var(--active)}
+  .bullet+.bullet{margin-top:4px}
+  .bio .source{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .switch-view{font-size:11px;background:var(--hover);color:var(--active);padding:3px 9px}
+  .description:only-child{grid-column:1/-1}
+  .reader-actions{display:flex;justify-content:center;align-items:center;gap:7px;padding:8px 13px;border-top:1px solid var(--edge)}
+  .nav{width:30px;height:30px;background:var(--hover)}
+  .nav:hover{color:var(--active);background:var(--tone)}
+  .page{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+  @media(max-width:340px){.avatar{display:none}.part{display:block}.term{display:block;margin-bottom:4px}.item{gap:3px}.bio{padding:10px 13px}}
+  .empty{color:var(--sub);padding:18px;text-align:center;line-height:1.7}
+  .count{border-radius:7px;background:var(--hover);padding:1px 5px;color:var(--active);font-size:11px}
+  .state{font-size:11px;color:var(--active);margin-left:5px;white-space:nowrap}
+  .row.self{border:1px solid var(--edge);margin-bottom:5px}
+  .row.self .avatar{color:var(--active);background:var(--tone)}
+  .row.self em{color:var(--mint)}
+  .state{color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:390px){.bar .mark{gap:4px;padding:0 5px}.bar .mark-label{gap:1px}}
+  @media(max-width:325px){.bar .mark kbd,.bar .count{display:none}}
+  .toast{position:absolute;bottom:calc(100% + 4px);right:9px;left:9px;margin:auto;width:fit-content;
+    border:1px solid var(--edge);border-radius:10px;padding:7px 14px;background:var(--bg);box-shadow:0 3px 12px #0002;z-index:10}
+  .tip{position:fixed;right:auto;bottom:auto;width:min(300px,92vw);padding:14px;pointer-events:none;color:var(--fg);font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+  .tip strong{font-size:15px}.tip small{color:var(--mint);font-weight:600}.tip .line{margin-bottom:4px}
+  @media(max-width:370px){.bar{gap:0;padding:3px 5px}.bar button{padding:0 6px;font-size:11px}.bar kbd{font-size:10px}}
+  @media(max-width:300px){.bar button kbd{display:none}}
+  .advance-hint{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px 8px;
+    margin-left:5px;min-width:0;line-height:14px;white-space:nowrap;cursor:default}
+  .advance-label{display:inline-flex;align-items:center;gap:5px;color:var(--fg);font-size:12px;font-weight:600}
+  .advance-label::before{content:'';width:8px;height:10px;background:var(--active);
+    clip-path:polygon(0 0,100% 50%,0 100%)}
+  .advance-keys{display:inline-flex;align-items:center;gap:3px;letter-spacing:0;font-size:11px}
+  .advance-keys kbd{background:var(--tone);color:var(--active);font:600 11px/17px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    padding:0 5px;border:1px solid color-mix(in srgb,var(--active) 32%,transparent);border-radius:5px}
+  @container (max-width:435px){
+    .advance-hint{flex-direction:column;flex-wrap:nowrap;gap:1px;margin-left:3px}
+    .advance-label{font-size:11px;line-height:13px;gap:4px}
+    .advance-label::before{width:6px;height:8px}
+    .advance-keys kbd{font-size:10px;line-height:12px;padding:0 4px;border-radius:4px}
+  }
+  @container (max-width:270px){
+    .bar button kbd,.bar .count{display:none}
+    .advance-label::before{display:none}
+  }
+  `;
+})();
+
+</script><script>
+(() => {
+  const paths = {
+    asterisk: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9',
+    close: 'M6 6l12 12M6 18 18 6',
+    left: 'M15 6l-6 6 6 6',
+    right: 'M9 6l6 6-6 6',
+    fold: 'M6 9l6 6 6-6',
+    up: 'M6 15l6-6 6 6',
+  };
+  function el(tag, cls = '', text = '') {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  // Recreate only text and whole-line formatting, never page HTML.
+  function originalText(item) {
+    if (!item.layout) return el('div', 'original', item.text);
+    const original = el('div', 'original');
+    const bold = new Set(item.layout.bold);
+    const list = new Set(item.layout.list);
+    item.text.split('\n').forEach((line, index) => {
+      if (index) original.append('\n');
+      const row = el(bold.has(index) ? 'strong' : 'span', list.has(index) ? 'source-bullet' : '', line);
+      original.append(row);
+    });
+    return original;
+  }
+
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    for (const [k, v] of Object.entries({
+      d: paths[name],
+      stroke: 'currentColor',
+      'stroke-width': 1.8,
+      fill: 'none',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    }))
+      path.setAttribute(k, v);
+    svg.append(path);
+    return svg;
+  }
+  function btn(label, cls, fn, symbol, caption) {
+    const b = el('button', cls);
+    b.type = 'button';
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    if (symbol) b.append(icon(symbol));
+    if (caption) b.append(caption);
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function mount(input, options) {
+    const host = document.createElement('zeta-writer');
+    const root = host.attachShadow({ mode: 'open' });
+    const controller = new AbortController();
+    const on = (node, type, fn, capture = false) =>
+      node.addEventListener(type, fn, { signal: controller.signal, capture });
+    const style = el('style', '', ZW.styles);
+    const bar = el('div', 'bar'),
+      panel = el('div', 'panel'),
+      tip = el('div', 'tip'),
+      toast = el('div', 'toast');
+    tip.setAttribute('role', 'tooltip');
+    panel.setAttribute('role', 'region');
+    toast.setAttribute('role', 'status');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Zeta Writer 채팅 도구');
+    panel.hidden = tip.hidden = toast.hidden = true;
+    root.append(style, panel, tip, toast, bar);
+    const anchor = ZW.anchor(input);
+    if (anchor) anchor.before(host);
+    else {
+      host.style.cssText = 'position:fixed;z-index:10000';
+      document.body.append(host);
+      function reposition() {
+        const rect = input.parentElement.getBoundingClientRect();
+        host.style.left = Math.max(0, rect.left) + 'px';
+        host.style.width = rect.width + 'px';
+        host.style.bottom = innerHeight - rect.top + 3 + 'px';
+      }
+      reposition();
+      const size = new ResizeObserver(reposition);
+      size.observe(input);
+      controller.signal.addEventListener('abort', () => size.disconnect());
+      on(window, 'resize', reposition);
+    }
+    function theme() {
+      let node = input;
+      while (node) {
+        const bg = getComputedStyle(node).backgroundColor;
+        if (!/rgba\(.*, 0\)$/.test(bg)) {
+          const [r, g, b] = bg.match(/\d+/g)?.map(Number) || [];
+          host.toggleAttribute('data-light', r * 0.3 + g * 0.59 + b * 0.11 > 150);
+          return;
+        }
+        node = node.parentElement;
+      }
+    }
+    theme();
+    let menu = null,
+      composing = false,
+      locked = false,
+      folded = false,
+      timer;
+    const mark = btn('지문 넣기 또는 나가기', 'mark', () => toggle());
+    const format = el('span', 'mark-label');
+    format.append(icon('asterisk'), '지문', icon('asterisk'));
+    const key = el('kbd', '', 'Tab');
+    mark.append(format, key);
+    const at = btn('등장인물 목록', '', () => openList(), null, '인물');
+    const count = el('span', 'count');
+    const searchKey = el('kbd', '', '/');
+    let lastAdvance = 0;
+    at.prepend(searchKey);
+    at.append(count);
+    const state = el('span', 'state');
+    // Informational only. Keep the native ▶ as the only clickable action.
+    const advanceHint = el('span', 'advance-hint');
+    const advanceLabel = el('span', 'advance-label', '내 대사 없이 진행');
+    const advanceKeys = el('span', 'advance-keys');
+    advanceKeys.append(el('kbd', '', 'Ctrl'), el('span', '', '+'), el('kbd', '', 'Enter'));
+    advanceHint.append(advanceLabel, advanceKeys);
+    advanceHint.title = '입력창이 비었을 때 Ctrl과 Enter를 함께 누르면 다음 장면으로 넘어가요. Mac에서는 Control 키를 써요.';
+    let autoGap = -1;
+    const roster = ZW.watchRoster(options, refresh);
+    const fold = btn(
+      '도구 접기',
+      '',
+      () => {
+        folded = !folded;
+        close();
+        fold.replaceChildren(icon(folded ? 'up' : 'fold'));
+        fold.title = folded ? '도구 펼치기' : '도구 접기';
+        fold.setAttribute('aria-label', fold.title);
+        redraw();
+      },
+      'fold',
+    );
+    bar.append(mark, at, state, advanceHint, fold);
+    function notify(message) {
+      toast.textContent = message;
+      toast.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => (toast.hidden = true), 2400);
+    }
+    function redraw() {
+      const value = input.value;
+      const pos = input.selectionStart;
+      const span = ZW.currentSpan(value, pos);
+      const inside = !!span;
+      const selected = pos !== input.selectionEnd;
+      mark.title = selected ? '선택한 부분에 지문 넣기 또는 빼기' : '지문 넣기 또는 나가기';
+      mark.classList.toggle('active', inside);
+      mark.setAttribute('aria-pressed', String(inside));
+      key.hidden = !options.tab;
+      mark.hidden = at.hidden = state.hidden = folded;
+      fold.classList.toggle('end', true);
+      at.classList.toggle('active', !!menu);
+      const ready =
+        span && span[1] === pos && pos === value.length - 1 && value.slice(span[0] + 1, pos).trim();
+      state.hidden = folded || !!menu || !inside || selected;
+      state.textContent = ready
+        ? options.tab
+          ? 'Enter 전송 · Tab 대사'
+          : 'Enter 전송'
+        : '지문 입력 중';
+      advanceHint.hidden = !options.advance || !!value || !!menu || folded;
+      searchKey.hidden = !options.shortcuts;
+      count.textContent = String(cards().length);
+      count.classList.toggle('fresh', roster.hasNew());
+    }
+    function refresh() {
+      roster.merge(options.seen);
+      if (menu && !menu.reading) {
+        const selected = menu.matches[menu.index];
+        renderRows(selected, menu.rows.scrollTop);
+      } else redraw();
+    }
+    function close() {
+      const search = menu?.search;
+      menu = null;
+      // Blur while the IME still has its original, connected editing target.
+      // A final input event from this field must not reopen the reader.
+      search?.blur();
+      panel.replaceChildren();
+      panel.hidden = true;
+      redraw();
+    }
+
+    let pendingReturn;
+    function cancelReturn() {
+      if (!pendingReturn) return;
+      clearTimeout(pendingReturn.timer);
+      pendingReturn = null;
+    }
+    function focusChat() {
+      if (!pendingReturn) return;
+      const { start, end, direction, waitForKeyUp } = pendingReturn;
+      if (!waitForKeyUp) cancelReturn();
+      if (menu || !input.isConnected || input.disabled || input.readOnly) return;
+      // A new click, tab change or a different editor takes precedence.
+      const active = document.activeElement;
+      if (active && active !== document.body && active !== input && active !== host) return;
+      if (active !== input) {
+        input.focus({ preventScroll: true });
+        if (document.activeElement === input && !composing)
+          input.setSelectionRange(start, end, direction);
+      }
+      if (document.activeElement === input) options.expectResume?.(true);
+    }
+    function returnToChat(waitForKeyUp = false) {
+      const defer = !menu.reading;
+      cancelReturn();
+      const position = {
+        start: input.selectionStart, end: input.selectionEnd,
+        direction: input.selectionDirection, waitForKeyUp,
+      };
+      close();
+      pendingReturn = position;
+      // Let the search field's final composition/input events finish first.
+      // Do not edit the draft or discard the next character the user types.
+      if (defer) position.timer = setTimeout(focusChat, 0);
+      else focusChat();
+    }
+    function write(edit) {
+      close();
+      locked = true;
+      try {
+        const error = ZW.applyEdit(input, edit);
+        if (error) notify(error);
+      } finally {
+        locked = false;
+        redraw();
+      }
+    }
+    function toggle() {
+      if (composing) return;
+      const edit = ZW.actionEdit(
+        input.value,
+        input.selectionStart,
+        input.selectionEnd,
+        options.spacing !== false,
+        autoGap,
+        input.maxLength,
+      );
+      autoGap = edit?.autoGap ?? -1;
+      write(edit);
+    }
+    function cards() {
+      return roster.cards();
+    }
+    function header(title) {
+      const h = el('div', 'head');
+      h.append(
+        el('span', 'roster-title', title),
+        btn(
+          '닫기',
+          '',
+          () => returnToChat(),
+          'close',
+        ),
+      );
+      panel.replaceChildren(h);
+      panel.hidden = false;
+      panel.setAttribute('aria-label', title);
+      return h;
+    }
+    function backToList() {
+      const { search, matches, index, scroll } = menu;
+      showList(search.value, matches[index], scroll, menu.quick);
+    }
+    function readCard(index) {
+      const item = menu.matches[index];
+      if (!item) return;
+      if (!menu.reading) menu.scroll = panel.querySelector('.rows')?.scrollTop || 0;
+      menu.index = index;
+      menu.reading = true;
+      menu.search.blur();
+      if (!item.self) roster.read(item.name);
+      redraw();
+      const top = header(item.name);
+      top.prepend(btn('목록으로 돌아가기', 'back', backToList, 'left', '목록'));
+      const body = biography(item);
+      const actions = el('div', 'reader-actions');
+      const total = menu.matches.length;
+      if (total > 1) {
+        const move = (delta) => readCard((index + delta + total) % total);
+        actions.append(
+          btn('이전 인물', 'nav', () => move(-1), 'left'),
+          el('span', 'page', index + 1 + ' / ' + total),
+          btn('다음 인물', 'nav', () => move(1), 'right'),
+        );
+      }
+      panel.append(body);
+      if (total > 1) panel.append(actions);
+      body.focus({ preventScroll: true });
+    }
+    function biography(item) {
+      const body = el('div', 'bio');
+      body.setAttribute('tabindex', '0');
+      body.setAttribute('role', 'region');
+      body.setAttribute('aria-label', item.name + ' · ' + item.source);
+      body.append(el('div', 'source', item.source));
+      const split = ZW.readerSections(item);
+      const formatted = el('div', 'formatted');
+      const original = originalText(item);
+      if (split.length) {
+        // Keep the author's order, including unlabelled paragraphs and the opening metadata.
+        for (const part of split) {
+          const wide = Array.from(part.label).length > 5;
+          const section = el('div', wide ? 'part stacked' : 'part');
+          if (part.label) section.append(el('b', 'term', part.label));
+          const items = ZW.bulletItems(part.body);
+          if (items.length > 1) {
+            const list = el('ul', 'description bullets');
+            for (const value of items) list.append(el('li', 'bullet', value));
+            section.append(list);
+          } else if (part.body) section.append(el('div', 'description', part.body));
+          formatted.append(section);
+        }
+        const switchView = btn('원문 보기', 'switch-view', () => {
+          const raw = !formatted.hidden;
+          formatted.hidden = raw;
+          original.hidden = !raw;
+          switchView.textContent = raw ? '항목별 보기' : '원문 보기';
+          switchView.title = switchView.textContent;
+          switchView.setAttribute('aria-label', switchView.textContent);
+          body.scrollTop = 0;
+        }, null, '원문 보기');
+        original.hidden = true;
+        body.querySelector('.source').append(switchView);
+        body.append(formatted);
+      }
+      if (!original.hidden) original.className = 'description original';
+      body.append(original);
+      return body;
+    }
+    function openList(quick = false, query = '') {
+      if (menu) return returnToChat();
+      cancelReturn();
+      roster.scan();
+      showList(query, undefined, undefined, quick);
+    }
+    function showList(query, selected, scroll, quick) {
+      tip.hidden = true;
+      const top = header('인물 도감');
+      const search = el('input', 'search');
+      search.type = 'text';
+      search.placeholder = quick ? '이름으로 바로 보기' : '이름 · 소개 검색';
+      search.autocomplete = 'off';
+      search.setAttribute('aria-label', '인물 검색');
+      search.value = query;
+      top.prepend(search);
+      const rows = el('div', 'rows');
+      const foot = el('div', 'foot');
+      const back = btn('목록으로 돌아가기', 'back', () => {
+        search.value = '';
+        renderRows();
+        search.focus({ preventScroll: true });
+      }, 'left', '목록');
+      top.prepend(back);
+      const title = top.querySelector('.roster-title');
+      title.setAttribute('aria-live', 'polite');
+      menu = { search, rows, title, foot, back, quick, matches: [], index: 0 };
+      panel.append(rows, foot);
+      search.addEventListener('input', () => {
+        if (menu?.search === search && !menu.reading) renderRows();
+      });
+      search.addEventListener('keydown', (e) => {
+        if (menu?.search !== search || menu.reading || e.defaultPrevented) return;
+        // A second slash in a fresh lookup writes one literal slash into the draft.
+        if (menu.quick && !search.value && !e.ctrlKey &&
+            ZW.isLookupKey(e, input.value, input.selectionStart, input.selectionEnd)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (!e.repeat) write({ from: input.selectionStart, to: input.selectionEnd,
+            text: '/', start: input.selectionStart + 1 });
+          return;
+        }
+        const action = ZW.keyAction(e, true, false);
+        if (!action) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        navigate(action);
+      });
+      renderRows(selected, scroll);
+      search.focus({ preventScroll: true });
+    }
+    function renderRows(selected, scroll) {
+      const { rows, search } = menu;
+      const items = cards();
+      const q = search.value.trim().toLowerCase();
+      const player = options.player;
+      const selfQuery = player && (q === '나' || q === '내');
+      const byName = [];
+      const byText = [];
+      for (const item of items) {
+        if (item.name.toLowerCase().includes(q)) byName.push(item);
+        else if (!selfQuery && item.text && item.text.toLowerCase().includes(q)) byText.push(item);
+      }
+      const matches = [...byName, ...byText];
+      if (player && (player.name.toLowerCase().includes(q) || selfQuery)) {
+        matches.unshift({
+          ...player,
+          self: true,
+          source: '나 · 대화 프로필',
+          text: player.text || '대화 프로필을 열면 설정한 설명도 연결돼요.',
+        });
+      }
+      const index = Math.max(
+        0,
+        matches.findIndex((x) => x.name === selected?.name && !!x.self === !!selected?.self),
+      );
+      Object.assign(menu, { matches, index });
+      // Keep the search input mounted while the Korean IME updates the last syllable.
+      const hit = menu.quick && ZW.directMatch(matches, q);
+      menu.back.hidden = !hit;
+      rows.classList.toggle('direct', !!hit);
+      if (hit) {
+        const item = hit.self ? hit : ZW.detail(hit);
+        if (!item.self) roster.read(item.name);
+        menu.title.textContent = item.name;
+        menu.foot.textContent = '↑ ↓ 스크롤　 Esc 채팅으로';
+        const prior = menu.direct;
+        if (!prior || prior.item.name !== item.name || prior.item.text !== item.text ||
+            prior.item.source !== item.source) {
+          const body = biography(item);
+          rows.replaceChildren(body);
+          menu.direct = { item, body };
+        }
+        redraw();
+        return;
+      }
+      menu.direct = null;
+      menu.title.textContent = '인물 도감 ' + items.length + (player ? ' · 나' : '');
+      menu.foot.textContent = menu.quick && !search.value &&
+        ZW.canStartLookup(input.value, input.selectionStart, input.selectionEnd)
+        ? '이름으로 검색　 // → /　 Esc 채팅으로'
+        : '↑ ↓ 이동　 Enter 상세 보기　 Esc 채팅으로';
+      rows.replaceChildren();
+      const quotes = ZW.recentLines(matches.filter((c) => !c.text).map((c) => c.name));
+      matches.forEach((card, i) => {
+        const item = card.self ? card : ZW.detail(card, quotes);
+        const row = el('div', item.self ? 'row self' : 'row');
+        matches[i] = item;
+        const button = btn((item.self ? '내 설정' : item.name + ' 소개') + ' 보기', 'item', () =>
+          readCard(i),
+        );
+        button.title = '';
+        const copy = el('span', 'copy');
+        const label = el('b', '', item.name);
+        if (!item.self && roster.isNew(item.name)) label.append(el('em', 'badge', '새 인물'));
+        const snippet = q && !item.self && card.text && !item.name.toLowerCase().includes(q)
+          ? ZW.matchExcerpt(card.text, q) : '';
+        const preview = snippet ? { label: '소개 일치', excerpt: snippet } : ZW.quickView(item);
+        const basics = preview.hint;
+        if (basics && basics !== preview.excerpt) label.append(el('em', 'basics', basics));
+        if (item.self) label.append(el('em', '', item.source));
+        if (preview.label !== '원문' || (!item.self && !basics)) label.append(el('em', 'cue', preview.label));
+        copy.append(label);
+        if (preview.excerpt) copy.append(el('span', 'excerpt', preview.excerpt));
+        button.append(el('span', 'avatar', Array.from(item.name)[0]), copy, icon('right'));
+        row.append(button);
+        rows.append(row);
+      });
+      if (!matches.length)
+        rows.append(
+          el(
+            'div',
+            'empty',
+            q ? '일치하는 인물이 없어요.' : '대화에 인물이 등장하면 여기에 자동으로 모여요.',
+          ),
+        );
+      if (scroll != null) rows.scrollTop = scroll;
+      highlight(scroll == null);
+      redraw();
+    }
+    function highlight(reveal = true) {
+      const rows = panel.querySelectorAll('.row');
+      rows.forEach((r, i) => r.classList.toggle('selected', i === menu.index));
+      if (reveal) rows[menu.index]?.scrollIntoView({ block: 'nearest' });
+    }
+    function navigate(action) {
+      if (action === 'Escape') {
+        returnToChat(true);
+      } else if (menu.direct) {
+        const { body } = menu.direct;
+        if (action === 'Enter') body.focus({ preventScroll: true });
+        else body.scrollTop += action === 'ArrowDown' ? 56 : -56;
+      } else if (action === 'Enter') {
+        readCard(menu.index);
+      } else if (menu.matches.length) {
+        const n = menu.matches.length;
+        menu.index = (menu.index + (action === 'ArrowDown' ? 1 : -1) + n) % n;
+        highlight();
+      }
+    }
+    function update() {
+      if (locked) return;
+      if (composing) {
+        redraw();
+        return;
+      }
+      if (autoGap >= 0 && input.value.slice(autoGap, autoGap + 2) !== ' *') autoGap = -1;
+      close();
+    }
+    // Don't let bubbling events from the lookup field reach chat input handlers.
+    for (const event of ['keydown', 'beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend'])
+      root.addEventListener(event, (e) => e.stopPropagation());
+    on(input, 'input', () => {
+      cancelReturn();
+      update();
+    });
+    on(input, 'compositionstart', () => {
+      composing = true;
+    });
+    on(input, 'compositionend', () => {
+      composing = false;
+      update();
+    });
+    on(input, 'click', update);
+    on(input, 'keyup', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) update();
+      if (e.key === 'Enter') redraw();
+    });
+    on(input, 'pointerup', redraw);
+    on(input, 'selectionchange', () => {
+      if (!locked && !composing) redraw();
+    });
+    on(input, 'focus', redraw);
+    on(input, 'select', redraw);
+    const isEscape = (e) => e.key === 'Escape' || e.code === 'Escape';
+    // Some IMEs swallow keydown. Also keep the matching keyup out of the
+    // site's chat shortcuts, which can blur the newly focused textarea.
+    on(window, 'keyup', (e) => {
+      if (!isEscape(e)) return;
+      const missedDown = menu && (e.target === host || e.target === input);
+      if (!missedDown && !pendingReturn?.waitForKeyUp) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (missedDown) return returnToChat();
+      pendingReturn.waitForKeyUp = false;
+      focusChat();
+    }, true);
+    on(window, 'blur', cancelReturn);
+    on(
+      document,
+      'keydown',
+      (e) => {
+        const inReader = menu && (e.target === host || e.target === input);
+        if (pendingReturn && !isEscape(e)) {
+          focusChat();
+          cancelReturn();
+        }
+        if (isEscape(e) && e.repeat && pendingReturn?.waitForKeyUp) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        if (inReader && isEscape(e)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          navigate('Escape');
+          return;
+        }
+        if (composing || e.isComposing || e.keyCode === 229) return;
+        if (inReader && menu.reading) {
+          if (e.target === input && e.key === 'Enter') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }
+          return;
+        }
+        if (e.target !== input || e.defaultPrevented) return;
+        // Observe a normal send without consuming or replaying the key.
+        if (!menu && e.key === 'Enter' && e.isTrusted && !e.repeat && !e.ctrlKey &&
+            !e.altKey && !e.metaKey && !e.shiftKey && input.value.trim() &&
+            document.activeElement === input) options.expectResume?.();
+        if (options.advance && e.ctrlKey && e.key === 'Enter' &&
+            !e.metaKey && !e.altKey && !e.shiftKey) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (menu || !e.isTrusted || e.repeat || input.value !== '') return;
+          const button = ZW.advanceButton(input);
+          if (!button) return notify('지금은 진행 버튼을 사용할 수 없어요.');
+          const now = Date.now();
+          if (now - lastAdvance < 800) return;
+          lastAdvance = now;
+          options.expectResume?.();
+          button.click();
+          return;
+        }
+        if (!menu && options.shortcuts &&
+            ZW.isLookupKey(e, input.value, input.selectionStart, input.selectionEnd)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (!e.repeat) openList(true);
+          return;
+        }
+        const cancel =
+          options.tab && !menu && !e.shiftKey && !e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          e.key === 'Backspace' &&
+          ZW.isEmptyPair(input.value, input.selectionStart, input.selectionEnd);
+        const action = cancel ? 'toggle' : ZW.keyAction(e, !!menu, options.tab);
+        if (!action) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (action === 'toggle') {
+          if (!e.repeat || cancel) toggle();
+          return;
+        }
+        navigate(action);
+      },
+      true,
+    );
+    on(
+      document,
+      'pointerdown',
+      (e) => {
+        cancelReturn();
+        if (e.target !== host && menu) close();
+      },
+      true,
+    );
+    on(document, 'focusin', (e) => {
+      if (e.target !== host && e.target !== input) {
+        cancelReturn();
+        if (menu) close();
+      }
+    });
+    on(document, 'pointerover', (e) => {
+      tip.hidden = true;
+      if (!options.hover || menu || !e.target.closest?.('[aria-label="Chat messages"]')) return;
+      const target = e.target;
+      const name =
+        target.closest('button')?.querySelector('img[alt]')?.alt ||
+        (target.childElementCount === 0 ? target.textContent.trim() : '');
+      if (!name || name.length > 60) return;
+      const match = cards().find((x) => x.name === name);
+      if (!match) return;
+      const card = ZW.detail(match);
+      const line = el('div', 'line');
+      const preview = ZW.quickView(card);
+      const caption = card.source === '공개 소개' && preview.label !== card.source
+        ? card.source + ' · ' + preview.label : card.source;
+      const title = preview.hint ? name + ' · ' + preview.hint : name;
+      line.append(el('strong', '', title), el('small', '', caption));
+      tip.replaceChildren(line, el('div', '', preview.excerpt));
+      const rect = target.getBoundingClientRect();
+      tip.hidden = false;
+      tip.style.left = Math.max(6, Math.min(rect.left, innerWidth - tip.offsetWidth - 8)) + 'px';
+      tip.style.top =
+        Math.max(
+          6,
+          rect.top > tip.offsetHeight + 15
+            ? rect.top - tip.offsetHeight - 6
+            : Math.min(rect.bottom + 6, innerHeight - tip.offsetHeight - 6),
+        ) + 'px';
+    });
+    on(document, 'pointerout', () => {
+      tip.hidden = true;
+    });
+    on(
+      document,
+      'scroll',
+      () => {
+        tip.hidden = true;
+      },
+      true,
+    );
+    roster.scan();
+    redraw();
+    return {
+      host,
+      lookup: (name) => openList(true, name),
+      refresh,
+      input,
+      options,
+      redraw,
+      theme,
+      close,
+      destroy() {
+        cancelReturn();
+        roster.stop();
+        controller.abort();
+        clearTimeout(timer);
+        host.remove();
+      },
+    };
+  }
+  ZW.mount = mount;
+})();
+
+</script><script>
+(() => {
+  const input = document.querySelector('.area textarea');
+  const log = document.querySelector('.log');
+  const initial = input.value;
+  const cards = [
+    {
+      name: '윤슬',
+      text: [
+        '역할: 천문부의 관측 장소를 고르는 부원.',
+        '성격: 장난이 많지만 친구가 한 말은 오래 기억한다. 특히 약속을 대수롭지 않게 넘기는 걸 싫어한다.',
+        '관계: 서하의 소꿉친구. 어릴 때부터 한 동네에서 자랐다. 여름마다 둘이 옥상에서 별똥별을 기다렸지만 아직 한 번도 같이 보지 못했다.',
+        '말투: 쑥스러우면 장난부터 친다. 진지한 이야기를 할 때만 상대의 이름을 또박또박 부른다.',
+        '특징: 주머니에 접은 종이별을 넣고 다닌다. 별 안쪽에는 그날 꼭 하고 싶었지만 끝내 못 한 말이 적혀 있다.',
+        '취미: 달이 뜨는 시각과 그날의 하늘 색을 작은 수첩에 그려 넣는다.',
+        '기타: 올해는 별똥별을 못 봐도 먼저 소원을 말하기로 마음먹었다.',
+      ].join('\n'),
+    },
+    {
+      name: '이로운',
+      text: [
+        '19살(고3)', '천문부 부장. 주말에는 천문대에서 봉사한다.',
+        '', '### 관측 장비', '> **1, 쌍안경**', '> **2, 별자리판**',
+        '', '**성격**', '준비성이 철저하고 후배들을 잘 챙긴다.',
+        '', '**말투**', '목소리는 차분하고 설명은 간결하다.',
+        '', '**싫어함**', '예고 없이 바뀌는 관측 일정',
+      ].join('\n'),
+    },
+    {
+      name: '강여름',
+      text: [
+        '◈ 성별/나이: 여성, 19세',
+        '◈ 직업: 사진작가',
+        '◈ 나와의 관계: 옆 반 친구.',
+        '◈ 취미: 필름 카메라로 밤하늘을 찍는 걸 좋아한다.',
+        '◈ 부원들을 대하는 태도: 단체 사진을 찍을 때 모두의 표정을 살핀다.',
+        '◈ 서하를 대하는 태도: 현상한 사진을 제일 먼저 보여 준다.',
+      ].join('\n'),
+    },
+    {
+      name: '한결',
+      text: '■나이 17세  ■역할 천문부 신입 부원  ■성격 -낯을 가림 -별자리 얘기를 시작하면 멈추지 않음 -친구의 고민을 잘 들어 줌  ■특징 천체 사진을 모은다.',
+    },
+    {
+      name: '문해솔',
+      text: '20살(대1)\n첫 관측회를 열었던 졸업생이다. 이로운에게 천문부를 물려줬다.\n\n후배들에게 남긴 말\n별을 못 봐도 괜찮아. 그날 누가 옆에 있었는지는 기억날 거야.',
+      headings: [3],
+      layout: { bold: [3], list: [] },
+    },
+  ];
+  const sendButton = document.querySelector('#send');
+  const nextScene = [
+    '밤하늘에 가느다란 빛이 한 줄 그어진다. 윤슬이 황급히 눈을 감는다.',
+    '옥상 문이 열리고, 뒤늦게 도착한 이로운이 망원경을 내려놓는다.',
+    '세 사람의 발밑으로 긴 그림자가 겹친다. 멀리서 마지막 종이 울린다.',
+  ];
+  let sceneIndex = 0;
+  function syncButton() {
+    sendButton.textContent = input.value ? '↑' : '▶';
+    sendButton.disabled = !input.value && sceneIndex >= nextScene.length;
+    sendButton.title = sendButton.disabled ? '예시가 끝났어요. 처음부터 다시 체험해 보세요.'
+      : input.value ? '체험방에만 표시' : '체험방에서 진행';
+  }
+  let writer;
+  function reset() {
+    writer?.destroy();
+    input.value = initial;
+    sceneIndex = 0;
+    syncButton();
+    log.querySelectorAll('.out, .arrival, .continuation').forEach((n) => n.remove());
+    writer = ZW.mount(input, {
+      tab: true,
+      shortcuts: true,
+      advance: true,
+      hover: true,
+      player: {
+        name: '서하',
+        text: '천문부에서 관측 일지를 쓰고 있다. 무뚝뚝한 편이지만 윤슬과 장난치는 걸 좋아한다.',
+      },
+      cards,
+    });
+    document.querySelectorAll('[data-try]').forEach((b) => {
+      b.classList.remove('done');
+      b.lastChild.textContent = '↗';
+    });
+    document.querySelector('#step').textContent = '0 / 3';
+    input.setSelectionRange(initial.length, initial.length);
+    log.scrollTop = 0;
+  }
+  reset();
+  document.querySelector('#reset').onclick = reset;
+  const done = (type) => {
+    const button = document.querySelector('[data-try="' + type + '"]');
+    button.classList.add('done');
+    button.lastChild.textContent = '✓';
+    document.querySelector('#step').textContent = document.querySelectorAll('.done').length + ' / 3';
+  };
+  for (const b of document.querySelectorAll('[data-try]'))
+    b.onclick = () => {
+      const task = b.dataset.try;
+      input.focus({ preventScroll: true });
+      if (innerWidth <= 830) document.querySelector('.stage').scrollIntoView({ block: 'center' });
+      if (task === 'action') {
+        const at = input.value.length;
+        writer.close();
+        const example =
+          (at && !/\s$/.test(input.value) ? ' ' : '') +
+          '*소원을 말하려다 피식 웃으며 윤슬에게 망원경을 건넨다.*';
+        ZW.applyEdit(input, { from: at, to: at, text: example, start: at + example.length - 1 });
+        writer.redraw();
+      } else if (task === 'arrival') {
+        writer.close();
+        if (!log.querySelector('.arrival')) {
+          const row = log.querySelector('.message').cloneNode(true);
+          row.classList.add('arrival');
+          const avatar = row.querySelector('img');
+          avatar.alt = '';
+          avatar.style.filter = 'hue-rotate(220deg)';
+          const speaker = row.querySelector('b');
+          speaker.setAttribute('data-role', 'speaker-name');
+          speaker.textContent = '차은호';
+          row.querySelector('p').textContent = '나 사진부 은호야. 여기서 별 사진 찍어도 돼?';
+          log.append(row);
+        }
+        log.scrollTop = log.scrollHeight;
+      } else {
+        writer.close();
+        writer.lookup('한결');
+      }
+      done(task);
+    };
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.target === input && e.key === 'Tab' && !e.shiftKey && !e.isComposing) done('action');
+    },
+    true,
+  );
+  input.addEventListener('input', () => {
+    syncButton();
+    if (input.value.includes('*')) done('action');
+  });
+  function send() {
+    if (!input.value.trim()) return;
+    const message = document.createElement('div');
+    message.className = 'out';
+    for (const p of ZW.splitDialogue(input.value)) {
+      const node = document.createElement(p.action ? 'i' : 'span');
+      node.textContent = p.text;
+      message.append(node);
+    }
+    log.append(message);
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+    log.scrollTop = log.scrollHeight;
+  }
+  sendButton.onclick = () => {
+    if (input.value) return send();
+    if (sceneIndex < nextScene.length) {
+      const row = document.createElement('p');
+      row.className = 'narration continuation';
+      row.textContent = nextScene[sceneIndex++];
+      log.append(row);
+      log.scrollTop = log.scrollHeight;
+      syncButton();
+    }
+    input.focus({ preventScroll: true });
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      send();
+    }
+  });
+})();
+
+</script>
+</body></html>
