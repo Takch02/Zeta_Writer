@@ -1567,3 +1567,31 @@ test('등록 확인 전 실패는 재시도하고 도감 종료 후에는 멈춘
   await new Promise(resolve=>setTimeout(resolve,330));
   assert.deepEqual(calls,['호수','호수','하늘']);
 });
+function guideDemo() {
+  const action={dataset:{try:'action'},lastChild:{},classList:{add(){},remove(){}}};
+  const input={value:'',focus(){},addEventListener(){},setSelectionRange(){}};
+  const nodes={'.area textarea':input,'.log':{append(){},querySelectorAll:()=>[]},
+    '#send':{},'#reset':{},'#step':{},'[data-try="action"]':action};
+  const document={querySelector:s=>nodes[s],querySelectorAll:s=>s==='[data-try]'?[action]:[],createElement:()=>({})};
+  const writer={close(){},destroy(){},redraw(){},notify(error){this.error=error;}};
+  const ZW={mount:(_,options)=>Object.assign(writer,{options}),applyEdit:()=> '글자 수 초과'};
+  run(vm.createContext({document,innerWidth:960,ZW}),'guide');
+  return {action,writer,nodes,ZW};
+}
+test('체험 마지막 장면에서 진행 안내가 꺼지고 초기화하면 다시 켜진다',()=>{
+  const {nodes,writer}=guideDemo();
+  for(let i=0;i<3;i++) nodes['#send'].onclick();
+  assert.ok(nodes['#send'].disabled);
+  assert.equal(writer.options.advance,false);
+  nodes['#reset'].onclick();
+  assert.equal(writer.options.advance,true);
+});
+test('체험 예시 삽입 실패를 알리고 성공한 경우에만 완료한다',()=>{
+  const {action,writer,ZW}=guideDemo();
+  action.onclick();
+  assert.equal(writer.error,'글자 수 초과');
+  assert.equal(action.lastChild.textContent,'↗');
+  ZW.applyEdit=()=>null;
+  action.onclick();
+  assert.equal(action.lastChild.textContent,'✓');
+});

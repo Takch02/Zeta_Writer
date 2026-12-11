@@ -42,7 +42,7 @@ for folder in ['extension','tools','tests']:
 archive = dest / "ZetaWriter-1.6.7.zip"
 with ZipFile(archive, 'w') as z:
     for f in sorted(files):
-        rel = str(f.relative_to(root))
+        rel = f.relative_to(root).as_posix()
         info = ZipInfo("ZetaWriter/" + rel, (2026,12,11,0,0,0))
         info.external_attr = 0o100644 << 16
         z.writestr(info, f.read_bytes(), compress_type=ZIP_DEFLATED)
@@ -50,5 +50,5 @@ with ZipFile(archive) as z:
     assert z.testzip() is None
     assert z.read('ZetaWriter/index.html') == (dest/'ZetaWriter-1.6.7-Guide.html').read_bytes()
     for f in files:
-        assert z.read('ZetaWriter/'+str(f.relative_to(root))) == f.read_bytes()
+        assert z.read('ZetaWriter/'+f.relative_to(root).as_posix()) == f.read_bytes()
 print(f"Verified {len(files)} files in {archive.name} and its standalone demo.")

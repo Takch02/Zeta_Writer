@@ -687,6 +687,7 @@
       redraw,
       theme,
       close,
+      notify,
       closeReader() { if (menu?.reading) returnToChat(); },
       destroy() {
         cancelReturn();

@@ -105,7 +105,8 @@
         const example =
           (at && !/\s$/.test(input.value) ? ' ' : '') +
           '*소원을 말하려다 피식 웃으며 윤슬에게 망원경을 건넨다.*';
-        ZW.applyEdit(input, { from: at, to: at, text: example, start: at + example.length - 1 });
+        const error = ZW.applyEdit(input, { from: at, to: at, text: example, start: at + example.length - 1 });
+        if (error) return writer.notify(error);
         writer.redraw();
       } else if (task === 'arrival') {
         writer.close();
@@ -128,13 +129,6 @@
       }
       done(task);
     };
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.target === input && e.key === 'Tab' && !e.shiftKey && !e.isComposing) done('action');
-    },
-    true,
-  );
   input.addEventListener('input', () => {
     syncButton();
     if (input.value.includes('*')) done('action');
@@ -163,6 +157,8 @@
       log.append(row);
       log.scrollTop = log.scrollHeight;
       syncButton();
+      writer.options.advance = sceneIndex < nextScene.length;
+      writer.redraw();
     }
     input.focus({ preventScroll: true });
   };
