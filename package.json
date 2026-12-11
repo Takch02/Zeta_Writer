@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && node tools/build.mjs",
-    "test": "npm run build && node --test tests/*.test.cjs",
+    "test": "npm run typecheck && node tools/build.mjs --check-demo && node --test tests/*.test.cjs",
     "package": "npm run build && python3 tools/package.py"
   },
   "devDependencies": {

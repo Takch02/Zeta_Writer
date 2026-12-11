@@ -57,4 +57,13 @@ for (const icon of ['dawn.svg', 'night.svg']) {
   );
 }
 if (/<script src=|<link rel="stylesheet"/.test(html)) throw Error('Missing offline asset');
-await writeFile(resolve(root, 'index.html'), html);
+const demo = resolve(root, 'index.html');
+if (process.argv.includes('--check-demo')) {
+  // A source ZIP can be opened directly. Never overwrite a stale demo during tests.
+  const existing = await readFile(demo);
+  if (!existing.equals(Buffer.from(html, 'utf8'))) {
+    throw new Error('index.html이 빌드 결과와 다릅니다. npm run build 후 index.html을 함께 커밋하세요.');
+  }
+} else {
+  await writeFile(demo, html);
+}
