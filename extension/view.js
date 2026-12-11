@@ -234,6 +234,7 @@
       try {
         const error = ZW.applyEdit(input, edit);
         if (error) notify(error);
+        return !error;
       } finally {
         locked = false;
         redraw();
@@ -249,8 +250,7 @@
         autoGap,
         input.maxLength,
       );
-      autoGap = edit?.autoGap ?? -1;
-      write(edit);
+      if (write(edit)) autoGap = edit?.autoGap ?? -1;
     }
     function cards() {
       return roster.cards();

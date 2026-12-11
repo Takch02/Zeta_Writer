@@ -161,7 +161,7 @@ test('방과 프로필에서 구별되는 URL', () => {
   assert.equal(p.context().room, '');
 });
 test('숨김, 편집 불가, 다른 용도 텍스트 영역 제외', () => {
-  ctx.getComputedStyle = () => ({ visibility: 'visible' });
+  ctx.getComputedStyle = node => ({ visibility: node.visibility || 'visible' });
   const t = {
     placeholder: '내용 입력하기',
     getBoundingClientRect: () => ({ width: 310 }),
@@ -170,6 +170,7 @@ test('숨김, 편집 불가, 다른 용도 텍스트 영역 제외', () => {
   const doc = {
     querySelectorAll: () => [
       t,
+      { ...t, visibility: 'hidden' },
       { ...t, disabled: true },
       { ...t, readOnly: true },
       { ...t, placeholder: '검색' },
@@ -632,4 +633,21 @@ test('성격이 없을 때도 빈 제목을 첫 문장으로 표시하지 않는
     const preview = w.quickView({name:'새봄', source:'공개 소개', text});
     assert.doesNotMatch(preview.excerpt,/정보|^##/);
   }
+});
+
+test('역슬래시로 무효화되는 지문 구분자는 삽입하지 않는다', () => {
+  assert.equal(w.toggle('경로\\',0,3),null);
+  assert.equal(w.toggle('경로\\뒤',3,4),null);
+  assert.equal(w.toggle('경로\\',3),null);
+  assert.equal(w.toggle('경로',0,2).text,'*경로*');
+});
+test('한 줄 복합 항목은 다른 사람의 성격을 앞 문장에 붙이지 않는다', () => {
+  const text = '성격: 차분함 · 지수의 성격: 활발함';
+  assert.deepEqual(plain(w.sections(text)),plain(w.sections(text.replace(' · ','\n'))));
+  assert.equal(w.overview({text}).excerpt,'차분함');
+  assert.equal(w.sections('성격: 차분함 · 말투: 반말')[1].label,'말투');
+});
+test('대소문자 변환으로 길이가 변해도 검색 발췌는 원문 한 줄만 포함한다', () => {
+  assert.equal(w.matchExcerpt('İ\nabc\n다음 줄','abc'),'abc');
+  assert.equal(w.matchExcerpt('İ'.repeat(19)+'ABC','abc'),'…'+'İ'.repeat(18)+'ABC');
 });

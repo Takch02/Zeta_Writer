@@ -1239,9 +1239,7 @@ test('제타의 진행 버튼이 불분명하거나 가려진 상태에서는 �
   app.doc.elementFromPoint = () => suggest;
   advance();
   app.doc.elementFromPoint = () => send;
-  suggest.setAttribute('data-testid','chat-send-button');
-  advance();
-  suggest.setAttribute('data-testid','suggested-replies');
+
   const other = app.doc.createElement('textarea');
   area.append(other);
   advance();
@@ -1446,4 +1444,29 @@ test('초안·지문·도감·접힌 도구와 단축키 해제 상태에서는 
   app.chrome.storage.local.data.advance = false;
   await app.update();
   assert.equal(hidden(),true);
+});
+
+test('거부된 선택 편집 뒤에도 자동 공백을 함께 취소한다', async () => {
+  const {type,key,input}=await mounted();
+  type('안녕');
+  key('Tab');
+  input.setSelectionRange(3,4);
+  key('Tab');
+  assert.equal(input.value,'안녕 **');
+  input.setSelectionRange(4,4);
+  key('Backspace');
+  assert.equal(input.value,'안녕');
+});
+test('정상 버튼이 첫 번째여도 두 번째 진행 후보가 있으면 거부한다', async () => {
+  const app=await mounted();
+  const {area,advance,clicks}=mockComposer(app);
+  const extra=app.doc.createElement('button');
+  extra.setAttribute('data-testid','chat-send-button');
+  extra.setAttribute('aria-label','Send');
+  area.append(extra);
+  advance();
+  assert.equal(clicks.send,0);
+  extra.remove();
+  advance();
+  assert.equal(clicks.send,1);
 });

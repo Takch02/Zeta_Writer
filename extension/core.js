@@ -29,12 +29,15 @@
         return { from: a, to: b + 1, text: value.slice(a + 1, b), start: a, end: b - 1 };
       }
       if (inside || (open >= 0 && start > open) || value.slice(start, end).includes('*')) return null;
+      // Neither marker can be escaped under the same rules used by pairs().
+      if (value[start - 1] === '\\' || value[end - 1] === '\\') return null;
       return { from: start, to: end, text: '*' + value.slice(start, end) + '*', start: end + 2 };
     }
     if (inside) {
       const [a, b] = inside;
       return b === a + 1 ? { from: a, to: b + 1, text: '', start: a } : { start: b + 1 };
     }
+    if (value[start - 1] === '\\') return null;
     if (open >= 0 && open < start) return { from: start, to: start, text: '*', start: start + 1 };
     return { from: start, to: start, text: '**', start: start + 1 };
   }
@@ -116,7 +119,7 @@
   // Treat a named relationship as one field, even in a single-line profile.
   const field = new RegExp(
     '(?:^|[ \\t·•|])(' + known +
-    '|[\\p{L}\\d]{1,24}(?:과의|와의|의)\\s*관계|[\\p{L}\\d]{1,16})[ \\t]*[:：]', 'gu',
+    '|[\\p{L}\\d]{1,24}(?:과의|와의|의)\\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)|[\\p{L}\\d]{1,16})[ \\t]*[:：]', 'gu',
   );
   // Detect the shape of a heading separately from the choice of preview field.
   const cleanLine = (s) => s.replace(/[\u200B\uFEFF]/gu, '').trim();
@@ -390,13 +393,19 @@
 
   // Search a visible introduction without treating the term as the owner's role.
   function matchExcerpt(text, query) {
-    const at = text.toLowerCase().indexOf(query);
-    if (at < 0) return '';
-    const before = text.slice(0, at).split('\n').pop();
-    const after = text.slice(at + query.length).split('\n')[0];
-    const left = Array.from(before);
-    const prefix = (left.length > 18 ? '…' : '') + left.slice(-18).join('');
-    return shorten(prefix + text.slice(at, at + query.length) + after);
+    const line = text.split(/\r?\n/).find((s) => s.toLowerCase().includes(query));
+    if (line === undefined) return '';
+    const index = line.toLowerCase().indexOf(query);
+    // Case folding can change UTF-16 length. Count original code points for context.
+    const chars = Array.from(line);
+    let start = 0;
+    let offset = 0;
+    while (start < chars.length) {
+      offset += chars[start].toLowerCase().length;
+      if (offset > index) break;
+      start++;
+    }
+    return shorten((start > 18 ? '…' : '') + chars.slice(Math.max(0, start - 18)).join(''));
   }
   // Only a declared name identifies a character. A mention in prose is a search hit.
   function directMatch(matches, query) {
