@@ -32,7 +32,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
   max-height:min(430px,56vh)}
 .head,.foot,.row,.line{display:flex;align-items:center;gap:7px}
 .head{padding:10px 14px 8px;border-bottom:1px solid var(--edge);font-size:14px;font-weight:700}
-.head,.foot,.reader-actions{flex:none}
+.head,.foot{flex:none}
 .head span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.4;max-height:4.2em;overflow:auto}
 .head button{width:28px;flex:none;color:var(--sub)}
 .head .back{order:-2;width:auto;font-size:12px;padding:0 8px 0 4px;gap:2px;background:var(--hover)}
@@ -77,12 +77,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 .bullet::marker{color:var(--active)}
 .bullet+.bullet{margin-top:4px}
 .bio .source{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.switch-view{font-size:11px;background:var(--hover);color:var(--active);padding:3px 9px}
 .description:only-child{grid-column:1/-1}
-.reader-actions{display:flex;justify-content:center;align-items:center;gap:7px;padding:8px 13px;border-top:1px solid var(--edge)}
-.nav{width:30px;height:30px;background:var(--hover)}
-.nav:hover{color:var(--active);background:var(--tone)}
-.page{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
 @media(max-width:340px){.avatar{display:none}.part{display:block}.term{display:block;margin-bottom:4px}.item{gap:3px}.bio{padding:10px 13px}}
 .empty{color:var(--sub);padding:18px;text-align:center;line-height:1.7}
 .count{border-radius:7px;background:var(--hover);padding:1px 5px;color:var(--active);font-size:11px}

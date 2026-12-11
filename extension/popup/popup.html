@@ -5,12 +5,11 @@
 header,label{display:flex;align-items:center;gap:9px}h1{font-size:18px;margin:0;letter-spacing:-.04em}p{color:#b9b7c7;margin:9px 0 13px}input{appearance:none;position:relative;width:32px;height:19px;border-radius:12px;background:#43434f;cursor:pointer;margin-left:auto}
 input:checked{background:#9277ff}input:before{content:"";position:absolute;left:3px;top:3px;border-radius:50%;background:white;width:13px;height:13px}input:checked:before{left:16px}
 label{padding:6px 0;cursor:pointer}header label{margin-left:auto}section{border-block:1px solid #33333d;padding:9px 0;margin:12px 0}
-a,button{display:block;text-align:center;width:100%;padding:10px;border-radius:10px;font:inherit;border:none;cursor:pointer;text-decoration:none}a{background:#bbacff;color:#221942;font-weight:700}button{background:#282830;color:#d9d7e6;margin-top:7px;font-size:12px}small{color:#89e1c9}
+button{display:block;text-align:center;width:100%;padding:10px;border-radius:10px;font:inherit;border:none;cursor:pointer;text-decoration:none}summary{cursor:pointer;color:#bab6ca;padding:3px 0}details p{font-size:12px}button{background:#282830;color:#d9d7e6;margin-top:7px;font-size:12px}small{color:#89e1c9}
 </style></head>
 <body>
 <header><img src="../icons/32.png" width="28" alt=""><h1>Zeta Writer</h1><label>사용<input type="checkbox" id="enabled"></label></header>
 <p>제타 대화방의 입력창 위에 도구가 표시돼요. 설치 전부터 열려 있던 탭은 새로고침하세요.</p>
-<a href="../guide/guide.html" target="_blank" rel="noopener">사용법 보기 · 직접 체험하기 ↗</a>
 <section>
 <label>지문 단축키 사용<input type="checkbox" id="tab"></label>
 <label>대사와 지문 사이 한 칸 띄우기<input type="checkbox" id="spacing"></label>
@@ -19,8 +18,12 @@ a,button{display:block;text-align:center;width:100%;padding:10px;border-radius:1
 <p>입력칸이 비었을 때만 제타의 ▶ 버튼을 눌러요. 선택한 모델의 이용 한도나 비용이 적용될 수 있어요.</p>
 <label>이름 위에 인물 정보 표시<input type="checkbox" id="hover"></label>
 <label>내 대화 프로필 자동 연결<input type="checkbox" id="playerSync"></label>
-<label>열어 본 공개 소개를 세션 동안 기억<input type="checkbox" id="profiles"></label>
+<label>공개 소개를 이 기기에 저장<input type="checkbox" id="profiles"></label>
 </section>
-<p> 내 대화 프로필과 자동 등록한 이름, 공개 소개는 브라우저를 종료하면 사라져요.</p>
-<button id="clear">저장된 인물 기록 지우기</button><small role="status"></small>
+<details>
+<summary>저장 기록 관리</summary>
+<p>공개 소개와 방 연결 정보는 이 Chrome 프로필에 남아요. 저장을 끄면 둘 다 삭제돼요. 내 대화 프로필과 자동 등록한 이름은 브라우저를 닫으면 사라져요.</p>
+<button id="clear">저장된 인물 기록 지우기</button>
+</details>
+<small role="status"></small>
 <script src="popup.js"></script></body></html>

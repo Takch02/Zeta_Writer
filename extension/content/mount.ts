@@ -203,6 +203,9 @@ import { mount } from '../ui/view';
     )
       inspect(true);
   });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) inspect(true);
+  });
   window.addEventListener('pageshow', () => inspect(true));
   window.addEventListener('focus', () => inspect(true));
   // Room changes are announced by the top frame, so no idle polling is needed.

@@ -7,7 +7,7 @@ const base = path.resolve(__dirname, '../dist');
 const read = (file) => readFileSync(path.join(base, file), 'utf8');
 const manifest = JSON.parse(read('manifest.json'));
 
-test('팝업에서 체험방까지 빌드 결과의 모든 로컬 경로가 연결된다', () => {
+test('팝업과 독립 체험방의 빌드 결과의 모든 로컬 경로가 연결된다', () => {
   const popup = manifest.action.default_popup;
   const guide = 'guide/guide.html';
   for (const entry of [popup, guide]) {
@@ -21,7 +21,10 @@ test('팝업에서 체험방까지 빌드 결과의 모든 로컬 경로가 연�
         return url !== 'https://zeta-ai.io/ko/rooms';
       })
       .map((m) => path.posix.join(path.posix.dirname(entry), m[1]));
-    if (entry === popup) assert.ok(assets.includes(guide));
+    if (entry === popup) {
+      assert.ok(!assets.includes(guide));
+      assert.match(html, /<details>[^]*id="clear"[^]*<\/details>/);
+    }
     assert.ok(assets.some((file) => file.endsWith('.js')));
     for (const file of assets) {
       assert.ok(!file.startsWith('../') && existsSync(path.join(base, file)), file);
@@ -48,8 +51,8 @@ test('빌드한 팝업은 설정과 삭제 요청을 올바른 발신 경로로 
     querySelector: (s) => (s === '#clear' ? clear : status),
   };
   let handle;
-  const data = {};
-  const session = { 'profile:봄': [], 'seen:1': ['하늘'] };
+  const data = { 'profile:봄': [], 'roomPlot:1': {} };
+  const session = { 'seen:1': ['하늘'] };
   const area = (values) => ({
     get: async (keys) => ({ ...keys, ...values }),
     set: async (update) => Object.assign(values, update),
@@ -85,6 +88,8 @@ test('빌드한 팝업은 설정과 삭제 요청을 올바른 발신 경로로 
   controls.profiles.checked = false;
   await controls.profiles.onchange();
   assert.equal(data.profiles, false);
+  assert.equal(data['profile:봄'], undefined);
+  assert.equal(data['roomPlot:1'], undefined);
   assert.deepEqual(Object.keys(session), ['seen:1']);
   await clear.onclick();
   assert.ok(session['seen:1']);
