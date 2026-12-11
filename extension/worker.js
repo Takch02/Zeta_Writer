@@ -1,6 +1,30 @@
 // Relay only between isolated extension scripts in the same tab.
 // Public profiles expire at the end of the browser session.
 async function route(message, sender) {
+  // Popup actions share the same queue as profile/roster writes. Content
+  // scripts cannot issue destructive commands on behalf of the popup.
+  if (message.type === 'clearRecords' || message.type === 'setSync') {
+    if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html'))
+      return false;
+    const { local, session } = chrome.storage;
+    if (message.type === 'clearRecords') {
+      const {rosterReset} = await local.get({rosterReset: 0});
+      await session.clear();
+      const keys = Object.keys(await local.get(null));
+      await local.remove(keys.filter(k => k.startsWith('notes:') || k === 'phrases'));
+      await local.set({rosterReset: rosterReset + 1});
+      return true;
+    }
+    const {name, value} = message;
+    if (!['profiles', 'playerSync'].includes(name) || typeof value !== 'boolean') return false;
+    await local.set({[name]:value});
+    if (!value) {
+      const prefix = name === 'profiles' ? 'profile:' : 'player:';
+      const keys = Object.keys(await session.get(null));
+      await session.remove(keys.filter(k => k.startsWith(prefix)));
+    }
+    return true;
+  }
   const tab = sender.tab?.id;
   if (tab == null) return;
   const outer = sender.frameId === 0 && sender.origin === 'https://zeta-ai.io';
@@ -51,17 +75,20 @@ async function route(message, sender) {
   if (!room?.room) return null;
   const castKey = 'seen:' + room.room;
   if (message.type === 'remember') {
-    if (message.room !== room.room || !Array.isArray(message.names)) return;
+    const {rosterReset, enabled} = await chrome.storage.local.get({rosterReset: 0, enabled: true});
+    if (!enabled || message.epoch !== rosterReset || message.room !== room.room ||
+        !Array.isArray(message.names)) return false;
     const names = message.names.filter((n) => typeof n === 'string' && n.length && n.length <= 60);
     const previous = (await chrome.storage.session.get(castKey))[castKey] || [];
     const seen = [...new Set([...previous, ...names])].slice(0, 200);
     await chrome.storage.session.set({ [castKey]: seen });
-    return;
+    return true;
   }
   const seen = (await chrome.storage.session.get(castKey))[castKey] || [];
   const key = 'profile:' + room.title;
-  const { profiles, playerSync, enabled } = await chrome.storage.local.get({
+  const { profiles, playerSync, enabled, rosterReset } = await chrome.storage.local.get({
     profiles: true,
+    rosterReset: 0,
     playerSync: true,
     enabled: true,
   });
@@ -71,6 +98,7 @@ async function route(message, sender) {
   // When titles collide, never guess which character notes belong here.
   return {
     room: room.room,
+    epoch: rosterReset,
     player: player || null,
     seen,
     cards: entries?.length === 1 ? entries[0].cards : [],

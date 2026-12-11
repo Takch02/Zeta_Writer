@@ -20,6 +20,8 @@ function browser() {
       if (typeof keys === 'string') return { [keys]: this.data[keys] };
       return { ...keys, ...this.data };
     },
+    async clear() { this.data = {}; },
+    async remove(keys) { for (const key of keys) delete this.data[key]; },
     async set(data) {
       Object.assign(this.data, data);
     },
@@ -27,6 +29,7 @@ function browser() {
   const chrome = {
     storage: { local: area(), session: area() },
     runtime: {
+      id: "writer", getURL: path => "chrome-extension://writer/" + path,
       onMessage: {
         addListener(fn) {
           handler = fn;
@@ -1469,4 +1472,30 @@ test('정상 버튼이 첫 번째여도 두 번째 진행 후보가 있으면 �
   extra.remove();
   advance();
   assert.equal(clicks.send,1);
+});
+
+const popup = {id:'writer',url:'chrome-extension://writer/popup.html'};
+test('삭제와 등록을 직렬화하고 삭제 직전 뷰의 재시도를 차단한다',async()=>{
+  const {call,chrome}=browser();
+  const save={type:'remember',names:['이전'],room:'abc',epoch:0};
+  const clear={type:'clearRecords'};
+  assert.equal(await call(clear,frame),false);
+  assert.deepEqual(await Promise.all([call(save),call(clear,popup),call(save)]),[true,true,false]);
+  const ctx=await call({type:'context'});
+  assert.equal(ctx.seen.length,0);
+  assert.ok(await call({...save,epoch:ctx.epoch,names:['새 인물']}));
+  assert.deepEqual([...chrome.storage.session.data['seen:abc']],['새 인물']);
+});
+test('설정 변경 전후의 저장 요청이 프로필 해제와 재활성화 사이에 남지 않는다',async()=>{
+  for (const [name,message] of [
+    ['playerSync',{type:'player',room:'abc',player:{name:'나래',text:'설명'}}],
+    ['profiles',{type:'profile',plot:'x',title:'테스트',cards:[{name:'유리'}]}],
+  ]) {
+    const {call,chrome}=browser();
+    const change={type:'setSync',name,value:false};
+    assert.equal(await call(change,outer),false);
+    await Promise.all([call(message,outer),call(change,popup),call(message,outer),
+      call({...change,value:true},popup)]);
+    assert.deepEqual(chrome.storage.session.data,{});
+  }
 });

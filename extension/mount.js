@@ -117,7 +117,7 @@
       cards: ctx.cards,
       seen: ctx.seen || [],
       remember(names) {
-        chrome.runtime.sendMessage({ type: 'remember', room: ctx.room, names }).catch(() => {});
+        chrome.runtime.sendMessage({ type: 'remember', room: ctx.room, epoch: ctx.epoch, names }).catch(() => {});
       },
     };
     if (instance?.host.isConnected && instance.input === input && roomId === ctx.room) {
