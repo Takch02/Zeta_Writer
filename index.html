@@ -501,11 +501,11 @@ footer {
     </div>
   </section>
   <section class="info" id="install"><small>01　/　SETUP</small><h2>Chrome에 설치하기</h2>
-    <ol><li>받은 ZIP 파일의 압축을 풀고 <code>extension</code> 폴더 안에 <code>manifest.json</code>이 있는지 확인해요.</li>
+    <ol><li>배포 ZIP의 압축을 풀고 <code>dist</code> 폴더 안에 <code>manifest.json</code>이 있는지 확인해요.</li>
     <li>PC Chrome 주소창에 <code>chrome://extensions</code>를 입력하고 오른쪽 위의 <b>개발자 모드</b>를 켜요.</li>
-    <li><b>압축해제된 확장 프로그램을 로드합니다</b>를 눌러 <code>extension</code> 폴더를 선택해요. 이 폴더는 그대로 보관하세요.</li>
+    <li><b>압축해제된 확장 프로그램을 로드합니다</b>를 눌러 <code>dist</code> 폴더를 선택해요. 이 폴더는 그대로 보관하세요.</li>
     <li>열어 둔 제타 탭을 새로고침한 뒤 작품 소개를 한 번 열고 대화방으로 돌아오세요. 입력창 위에 <code>*지문*</code> 버튼이 나타나요.</li></ol>
-    <p>업데이트할 때는 원래 로드한 폴더를 백업하고 그 안의 파일을 새 extension 폴더의 내용으로 교체하세요. 확장 관리 화면에서 Zeta Writer를 새로고침한 뒤 제타 탭도 새로고침하세요.</p>
+    <p>GitHub 소스 ZIP을 받았다면 README에 따라 먼저 빌드하세요. 업데이트할 때는 원래 로드한 폴더를 백업하고 그 안의 파일을 새 dist 폴더의 내용으로 교체하세요. 확장 관리 화면에서 Zeta Writer를 새로고침한 뒤 제타 탭도 새로고침하세요.</p>
   </section>
   <section class="info" id="tips"><small>02　/　PLAY</small><h2>직접 쓰면서 익히기</h2>
     <dl><dt>Tab</dt><dd>커서 자리에 <code>**</code>를 넣고 그 사이에서 써요. 내용을 쓰고 바로 Enter로 보내거나 Tab으로 한 칸 띄워 대사를 이어요. 비어 있을 때 Tab이나 Backspace로 취소해요.</dd>
@@ -528,7 +528,7 @@ footer {
 </main><footer>Zeta Writer　·　비공식 Chrome 확장 프로그램</footer>
 <script>
 (function() {
-	// extension/core/writing.js
+	// extension/core/writing.ts
 	function pairs(value) {
 		const spans = [];
 		let open = -1;
@@ -547,13 +547,6 @@ footer {
 	function currentSpan(value, cursor) {
 		return pairs(value).spans.find(([a, b]) => a < cursor && cursor <= b);
 	}
-	/**
-	* Offsets use the textarea's UTF-16 indices. A move changes only the caret.
-	* @typedef {{start: number, end?: number}} Caret
-	* @typedef {Caret & {from: number, to: number, text: string, autoGap?: number}} Replacement
-	* @typedef {Caret | Replacement} Edit
-	*/
-	/** @returns {Edit | null} null when the selection splits existing markup. */
 	function toggle(value, start, end = start) {
 		const { spans, open } = pairs(value);
 		const inside = currentSpan(value, start);
@@ -601,7 +594,6 @@ footer {
 			start: start + 1
 		};
 	}
-	/** @returns {Edit | null} */
 	function actionEdit(value, start, end, spacing, autoGap = -1, limit = -1) {
 		const edit = toggle(value, start, end);
 		if (!edit || start !== end) return edit;
@@ -667,7 +659,7 @@ footer {
 		].includes(event.key) ? event.key : void 0;
 		if (event.key === "Tab" && tabEnabled) return "toggle";
 	}
-	// extension/content/editor.js
+	// extension/content/editor.ts
 	var log$1 = "[aria-label=\"Chat messages\"]";
 	var labels = [
 		"[data-speaker-name]",
@@ -739,7 +731,9 @@ footer {
 				document.execCommand("insertText", false, text);
 			} catch {}
 			if (input.value === value && next !== value) {
-				Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(input, next);
+				const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+				if (!setter) return "입력창을 다시 확인해 주세요.";
+				setter.call(input, next);
 				input.dispatchEvent(new InputEvent("input", {
 					bubbles: true,
 					inputType: "insertText",
@@ -750,7 +744,7 @@ footer {
 		}
 		input.setSelectionRange(start, end);
 	}
-	// extension/core/characters.js
+	// extension/core/characters.ts
 	var personalityHeadings = [
 		"성격과 말투",
 		"성격 및 말투",
@@ -1079,7 +1073,7 @@ footer {
 		});
 		return [...cards.values()];
 	}
-	// extension/content/roster.js
+	// extension/content/roster.ts
 	function recentLines(names, doc = document) {
 		const linesByName = /* @__PURE__ */ new Map();
 		const wanted = new Set(names);
@@ -1124,7 +1118,7 @@ footer {
 		}
 		function scan() {
 			clearTimeout(timer);
-			timer = null;
+			timer = void 0;
 			const added = [];
 			const known = new Set(options.cards.map((c) => c.name));
 			for (const name of speakers()) {
@@ -1193,7 +1187,7 @@ footer {
 			text: "아직 연결된 공개 소개가 없어요."
 		};
 	}
-	// extension/ui/elements.js
+	// extension/ui/elements.ts
 	var paths = {
 		asterisk: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9",
 		close: "M6 6l12 12M6 18 18 6",
@@ -1220,7 +1214,7 @@ footer {
 			fill: "none",
 			"stroke-linecap": "round",
 			"stroke-linejoin": "round"
-		})) path.setAttribute(k, v);
+		})) path.setAttribute(k, String(v));
 		svg.append(path);
 		return svg;
 	}
@@ -1235,7 +1229,7 @@ footer {
 		b.addEventListener("click", fn);
 		return b;
 	}
-	// extension/ui/style.js
+	// extension/ui/style.ts
 	var styles = `
 :host {all:initial;display:block;flex:0 0 auto;width:100%;box-sizing:border-box;position:relative;
   color-scheme:dark;--bg:#202126;--edge:#38393f;--fg:#f2f2f6;--sub:#a9aab6;--active:#c8baff;
@@ -1356,7 +1350,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
   .advance-label::before{display:none}
 }
 `;
-	// extension/ui/character-panel.js
+	// extension/ui/character-panel.ts
 	function originalText(item) {
 		if (!item.layout) return el("div", "original", item.text);
 		const original = el("div", "original");
@@ -1392,10 +1386,12 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			return h;
 		}
 		function backToList() {
+			if (!menu) return;
 			const { search, matches, index, scroll } = menu;
 			showList(search.value, matches[index], scroll, menu.quick);
 		}
 		function readCard(index) {
+			if (!menu) return;
 			const card = menu.matches[index];
 			if (!card) return;
 			const item = card.self || card.text ? card : detail(card);
@@ -1518,6 +1514,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			search.focus({ preventScroll: true });
 		}
 		function renderRows(selected, scroll) {
+			if (!menu) return;
 			const { rows, search } = menu;
 			const items = roster.cards();
 			const q = search.value.trim().toLowerCase();
@@ -1593,11 +1590,14 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			redraw();
 		}
 		function highlight(reveal = true) {
+			if (!menu) return;
+			const { index } = menu;
 			const rows = panel.querySelectorAll(".row");
-			rows.forEach((r, i) => r.classList.toggle("selected", i === menu.index));
+			rows.forEach((r, i) => r.classList.toggle("selected", i === index));
 			if (reveal) rows[menu.index]?.scrollIntoView({ block: "nearest" });
 		}
 		function navigate(action) {
+			if (!menu) return;
 			if (action === "Escape") returnToChat(true);
 			else if (menu.direct) {
 				const { body } = menu.direct;
@@ -1623,7 +1623,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			navigate
 		};
 	}
-	// extension/ui/view.js
+	// extension/ui/view.ts
 	function mount(input, options) {
 		const host = document.createElement("zeta-writer");
 		const root = host.attachShadow({ mode: "open" });
@@ -1647,7 +1647,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			host.style.cssText = "position:fixed;z-index:10000";
 			document.body.append(host);
 			function reposition() {
-				const rect = input.parentElement.getBoundingClientRect();
+				const rect = (input.parentElement ?? input).getBoundingClientRect();
 				host.style.left = Math.max(0, rect.left) + "px";
 				host.style.width = rect.width + "px";
 				host.style.bottom = innerHeight - rect.top + 3 + "px";
@@ -1845,7 +1845,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			e.preventDefault();
 			e.stopImmediatePropagation();
 			if (missedDown) return returnToChat();
-			pendingReturn.waitForKeyUp = false;
+			if (pendingReturn) pendingReturn.waitForKeyUp = false;
 			focusChat();
 		}, true);
 		on(window, "blur", cancelReturn);
@@ -1918,9 +1918,9 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 		});
 		on(document, "pointerover", (e) => {
 			tip.hidden = true;
-			if (!options.hover || reader.isOpen || !e.target.closest?.("[aria-label=\"Chat messages\"]")) return;
 			const target = e.target;
-			const name = target.closest("button")?.querySelector("img[alt]")?.alt || (target.childElementCount === 0 ? target.textContent.trim() : "");
+			if (!options.hover || reader.isOpen || !target?.closest?.("[aria-label=\"Chat messages\"]")) return;
+			const name = target.closest("button")?.querySelector("img[alt]")?.alt || (target.childElementCount === 0 ? target.textContent?.trim() : "");
 			if (!name || name.length > 60) return;
 			const match = roster.cards().find((x) => x.name === name);
 			if (!match) return;
@@ -1966,7 +1966,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			}
 		};
 	}
-	// extension/guide/guide.js
+	// extension/guide/guide.ts
 	var input = document.querySelector(".area textarea");
 	var log = document.querySelector(".log");
 	var initial = input.value;

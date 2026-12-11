@@ -1,6 +1,8 @@
+import type { Edit } from '../types';
+
 // Pure text operations. Offsets are UTF-16, just like textarea.selectionStart.
-function pairs(value) {
-  const spans = [];
+function pairs(value: string) {
+  const spans: [number, number][] = [];
   let open = -1;
   for (let i = 0; i < value.length; i++) {
     if (value[i] !== '*' || value[i - 1] === '\\') continue;
@@ -11,17 +13,10 @@ function pairs(value) {
   }
   return { spans, open };
 }
-function currentSpan(value, cursor) {
+function currentSpan(value: string, cursor: number) {
   return pairs(value).spans.find(([a, b]) => a < cursor && cursor <= b);
 }
-/**
- * Offsets use the textarea's UTF-16 indices. A move changes only the caret.
- * @typedef {{start: number, end?: number}} Caret
- * @typedef {Caret & {from: number, to: number, text: string, autoGap?: number}} Replacement
- * @typedef {Caret | Replacement} Edit
- */
-/** @returns {Edit | null} null when the selection splits existing markup. */
-function toggle(value, start, end = start) {
+function toggle(value: string, start: number, end = start): Edit | null {
   const { spans, open } = pairs(value);
   const inside = currentSpan(value, start);
   if (start !== end) {
@@ -47,8 +42,14 @@ function toggle(value, start, end = start) {
   return { from: start, to: start, text: '**', start: start + 1 };
 }
 // Tab inserts both marks before typing. Enter remains entirely under the site's control.
-/** @returns {Edit | null} */
-function actionEdit(value, start, end, spacing, autoGap = -1, limit = -1) {
+function actionEdit(
+  value: string,
+  start: number,
+  end: number,
+  spacing: boolean,
+  autoGap = -1,
+  limit = -1,
+): Edit | null {
   const edit = toggle(value, start, end);
   if (!edit || start !== end) return edit;
   const span = currentSpan(value, start);
@@ -57,7 +58,7 @@ function actionEdit(value, start, end, spacing, autoGap = -1, limit = -1) {
     return { ...edit, from: autoGap, start: autoGap };
   }
   if (!spacing) return edit;
-  const fits = (n) => limit < 0 || value.length + n <= limit;
+  const fits = (n: number) => limit < 0 || value.length + n <= limit;
   const atEnd = start === value.length;
   if (atEnd && edit.text === '**' && start && !/\s$/.test(value) && fits(3)) {
     return { ...edit, text: ' **', start: start + 2, autoGap: start };
@@ -71,23 +72,23 @@ function actionEdit(value, start, end, spacing, autoGap = -1, limit = -1) {
   return edit;
 }
 
-function isEmptyPair(value, start, end) {
+function isEmptyPair(value: string, start: number, end: number) {
   if (start !== end || value[start - 1] !== '*' || value[start] !== '*') return false;
   const span = currentSpan(value, start);
   return !!span && span[1] === span[0] + 1;
 }
 
 // Keep punctuation in URLs, dates, fractions and selections intact.
-function canStartLookup(value, start, end) {
+function canStartLookup(value: string, start: number, end: number) {
   return start === end && (start === 0 || /\s/u.test(value[start - 1]));
 }
-function isLookupKey(event, value = '', start = 0, end = start) {
+function isLookupKey(event: KeyboardEvent, value = '', start = 0, end = start) {
   if (event.metaKey || event.altKey || event.shiftKey || event.isComposing || event.keyCode === 229)
     return false;
   if (event.ctrlKey) return event.code === 'Slash' || event.key === '/';
   return event.key === '/' && canStartLookup(value, start, end);
 }
-function splitDialogue(value) {
+function splitDialogue(value: string) {
   let pos = 0;
   const parts = [];
   for (const [a, b] of pairs(value).spans) {
@@ -98,7 +99,7 @@ function splitDialogue(value) {
   if (pos < value.length) parts.push({ text: value.slice(pos) });
   return parts;
 }
-function keyAction(event, menu, tabEnabled) {
+function keyAction(event: KeyboardEvent, menu: boolean, tabEnabled: boolean) {
   if (
     event.isComposing ||
     event.keyCode === 229 ||
@@ -113,4 +114,14 @@ function keyAction(event, menu, tabEnabled) {
   if (event.key === 'Tab' && tabEnabled) return 'toggle';
 }
 
-export { pairs, currentSpan, toggle, actionEdit, isEmptyPair, splitDialogue, canStartLookup, isLookupKey, keyAction };
+export {
+  pairs,
+  currentSpan,
+  toggle,
+  actionEdit,
+  isEmptyPair,
+  splitDialogue,
+  canStartLookup,
+  isLookupKey,
+  keyAction,
+};

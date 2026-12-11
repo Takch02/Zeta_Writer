@@ -1,13 +1,25 @@
+import type { Card } from '../types';
+
+type Section = { label: string; body: string };
+type Preview = { label: string; excerpt: string; hint?: string };
 // Character descriptions, matching and excerpts. No DOM or storage calls.
 // Keep the public text for the reader. Normalization below is for display only.
-function publicIntro(source) {
-  return source.split(/\r?\n/)
+function publicIntro(source: string) {
+  return source
+    .split(/\r?\n/)
     .filter((line) => !/^\s*[-•·\s]*(?:비공개|공개하지 않음|비공개 설정)[.!\s]*$/.test(line))
-    .join('\n').trim();
+    .join('\n')
+    .trim();
 }
 
 // Only exact headings qualify. Do not infer a relationship from another person's name.
-const personalityHeadings = ['성격과 말투', '성격 및 말투', '성격·말투', '성격/말투', '성격 & 말투'];
+const personalityHeadings = [
+  '성격과 말투',
+  '성격 및 말투',
+  '성격·말투',
+  '성격/말투',
+  '성격 & 말투',
+];
 const priority = [
   [...personalityHeadings, '성격', '성향'],
   ['역할', '직업', '포지션'],
@@ -17,40 +29,77 @@ const priority = [
   ['소속', '학교', '문파'],
 ];
 const known = [
-  ...priority.flat(), '정보', '기본 정보', '인물 정보', '외모 및 복장', '실명', '활동명', '관계', '인간관계', '가족관계', '배경', '이름', '성별', '나이',
-  '학년', '학년·반', '외모', '외형', '취미', '좋아하는 것', '싫어하는 것',
-  '생일', '신장', '키', '몸무게', '체중', '기타', '설정', '소개',
+  ...priority.flat(),
+  '정보',
+  '기본 정보',
+  '인물 정보',
+  '외모 및 복장',
+  '실명',
+  '활동명',
+  '관계',
+  '인간관계',
+  '가족관계',
+  '배경',
+  '이름',
+  '성별',
+  '나이',
+  '학년',
+  '학년·반',
+  '외모',
+  '외형',
+  '취미',
+  '좋아하는 것',
+  '싫어하는 것',
+  '생일',
+  '신장',
+  '키',
+  '몸무게',
+  '체중',
+  '기타',
+  '설정',
+  '소개',
 ].join('|');
 const heading = new RegExp('^(' + known + ')(?:\\s+[-–—]\\s+(.+))?$', 'u');
-const marked = new RegExp('^(?:\\*\\*|【|\\[)(' + known + ')[:：]?(?:\\*\\*|】|\\])\\s*[:：]?\\s*(.*)$', 'u');
+const marked = new RegExp(
+  '^(?:\\*\\*|【|\\[)(' + known + ')[:：]?(?:\\*\\*|】|\\])\\s*[:：]?\\s*(.*)$',
+  'u',
+);
 // Treat a named relationship as one field, even in a single-line profile.
 const field = new RegExp(
-  '(?:^|[ \\t·•|])(' + known +
-  '|[\\p{L}\\d]{1,24}(?:과의|와의|의)\\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)|[\\p{L}\\d]{1,16})[ \\t]*[:：]', 'gu',
+  '(?:^|[ \\t·•|])(' +
+    known +
+    '|[\\p{L}\\d]{1,24}(?:과의|와의|의)\\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)|[\\p{L}\\d]{1,16})[ \\t]*[:：]',
+  'gu',
 );
 // Detect the shape of a heading separately from the choice of preview field.
-const cleanLine = (s) => s.replace(/[\u200B\uFEFF]/gu, '').trim();
+const cleanLine = (s: string) => s.replace(/[\u200B\uFEFF]/gu, '').trim();
 const divider = /^(?:-{3,}|\*{3,}|_{3,}|─{3,})$/u;
-const titleLike = (s) => s.length <= 24 &&
-  /^[\p{L}][\p{L}\d /·&_-]*$/u.test(s) && !/(?:이다|한다|했다|였다|입니다|해요)$/u.test(s);
+const titleLike = (s: string) =>
+  s.length <= 24 &&
+  /^[\p{L}][\p{L}\d /·&_-]*$/u.test(s) &&
+  !/(?:이다|한다|했다|였다|입니다|해요)$/u.test(s);
 const markupTitle = /^(?:#{1,6}\s+(.+?)|\*\*(.+?)\*\*|【(.+?)】|\[(.+?)\])$/u;
-const basicLine = /^(?:\d{1,3}\s*(?:살|세)\s*(?:\([^()\n]{1,15}\)|[초중고대]\d(?:학년)?)?|\d{1,3}\s*(?:살|세)?\s*[|｜]\s*(?:남|여|남성|여성|남자|여자)(?:\s*[|｜]\s*[^|｜\n]{1,18})?)$/u;
-function plainLine(raw) {
-  return cleanLine(raw).replace(/^>\s*/u, '').replace(/^\*\*(.+)\*\*$/u, '$1').trim();
+const basicLine =
+  /^(?:\d{1,3}\s*(?:살|세)\s*(?:\([^()\n]{1,15}\)|[초중고대]\d(?:학년)?)?|\d{1,3}\s*(?:살|세)?\s*[|｜]\s*(?:남|여|남성|여성|남자|여자)(?:\s*[|｜]\s*[^|｜\n]{1,18})?)$/u;
+function plainLine(raw: string) {
+  return cleanLine(raw)
+    .replace(/^>\s*/u, '')
+    .replace(/^\*\*(.+)\*\*$/u, '$1')
+    .trim();
 }
-function basicInfo(text) {
+function basicInfo(text: string) {
   const first = plainLine((text || '').trim().split('\n', 1)[0]);
   return basicLine.test(first) ? first : '';
 }
 
 // HTML marks survive as line numbers only. Do not store HTML or reuse headings across plots.
 // For plain text require at least two different cards and two different following values.
-function withHeadings(cards) {
-  const evidence = new Map();
+function withHeadings(cards: Card[]) {
+  const evidence = new Map<string, Map<string, string>>();
   const separated = new Set();
   const candidates = cards.map(({ text = '', name }) => {
     const lines = text.split(/\r?\n/u).map(cleanLine);
-    const hits = [];
+    const hits: [number, string][] = [];
     for (let i = 0; i < lines.length - 1; i++) {
       const label = lines[i];
       if (!titleLike(label) || label === name || label.length > 12) continue;
@@ -62,7 +111,7 @@ function withHeadings(cards) {
       if (!value || divider.test(value) || heading.test(value) || label === value) continue;
       if (boundary) separated.add(label);
       if (!evidence.has(label)) evidence.set(label, new Map());
-      evidence.get(label).set(name, value);
+      evidence.get(label)!.set(name, value);
       hits.push([i, label]);
     }
     return hits;
@@ -85,12 +134,13 @@ function withHeadings(cards) {
 const icon = /[\p{So}\p{Sk}•‣※][\p{So}\p{Sk}\uFE0F\u200D•‣※]{0,11}[ \t]*/gu;
 const colonTitle = /^(?:\*\*)?(\p{L}[\p{L}\d \t·/&／_-]{0,39}?)(?:\*\*)?[ \t]*[:：](?:\*\*)?/u;
 const bareTitle = new RegExp(
-  '^(?:\\*\\*)?(' + known + '|성별[/／]나이)(?:\\*\\*)?(?=\\s|[-–—]|$)', 'u',
+  '^(?:\\*\\*)?(' + known + '|성별[/／]나이)(?:\\*\\*)?(?=\\s|[-–—]|$)',
+  'u',
 );
-function iconFields(line) {
+function iconFields(line: string) {
   const markers = [...line.matchAll(icon)];
   if (!markers.length || markers[0].index !== 0) return [];
-  const parts = [];
+  const parts: Section[] = [];
   let start = 0;
   for (const [i, marker] of markers.entries()) {
     const offset = marker.index + marker[0].length;
@@ -100,27 +150,27 @@ function iconFields(line) {
       if (!i) return [];
       continue; // Ordinary symbols in a value stay in the text slice.
     }
-    if (parts.length) parts.at(-1).body = line.slice(start, marker.index).trim();
+    if (parts.length) parts.at(-1)!.body = line.slice(start, marker.index).trim();
     parts.push({ label: key[1].trim(), body: '' });
     start = offset + key[0].length;
   }
-  parts.at(-1).body = line.slice(start).trim();
+  parts.at(-1)!.body = line.slice(start).trim();
   return parts;
 }
 
 // Only a leading bullet starts a list. Preserve negative numbers and internal hyphens.
-function bulletItems(body) {
+function bulletItems(body: string) {
   const prefix = /^[-•‣–—][ \t]*(?=\p{L})/u;
   const trimmed = body.trim();
   if (!prefix.test(trimmed)) return [];
   return trimmed.replace(prefix, '').split(/\s+[-•‣–—][ \t]*(?=\p{L})/u);
 }
 
-function sections(text, headings = []) {
-  const parts = [];
+function sections(text: string, headings: number[] = []) {
+  const parts: Section[] = [];
   const hints = new Set(headings);
   const lines = text.split(/\r?\n/u);
-  function add(label, body) {
+  function add(label: string, body: string) {
     parts.push({ label, body });
   }
   let gap = false;
@@ -145,7 +195,13 @@ function sections(text, headings = []) {
       continue;
     }
     const styled = markupTitle.exec(line);
-    const label = styled ? styled.slice(1).find(Boolean).replace(/[:：]$/u, '').trim() : line;
+    const label = styled
+      ? styled
+          .slice(1)
+          .find(Boolean)!
+          .replace(/[:：]$/u, '')
+          .trim()
+      : line;
     if ((styled || hints.has(index)) && titleLike(label) && index < lines.length - 1) {
       add(label, '');
       continue;
@@ -153,15 +209,17 @@ function sections(text, headings = []) {
     // A compound key must not collapse to the last word before the colon.
     const compound = /^([\p{L}\d][\p{L}\d ·/／&_-]{0,38}?)\s*[:：]\s*(.*)$/u.exec(stripped);
     const fields = [...stripped.matchAll(field)];
-    const isCompound = compound && (
-      /[/／]|(?:을|를|에|에게|에게서|에서|와|과)\s+\S+\s+/u.test(compound[1]) ||
-      /(?:의|와|과|대한|보는)\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)$/u.test(compound[1])
-    );
+    const isCompound =
+      compound &&
+      (/[/／]|(?:을|를|에|에게|에게서|에서|와|과)\s+\S+\s+/u.test(compound[1]) ||
+        /(?:의|와|과|대한|보는)\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)$/u.test(compound[1]));
     if (compound && (!fields.length || (fields[0].index && isCompound))) {
       add(compound[1], compound[2]);
     } else if (fields.length) {
       if (fields[0].index) add('', stripped.slice(0, fields[0].index).replace(/[·•|]\s*$/u, ''));
-      fields.forEach((m, i) => add(m[1], stripped.slice(m.index + m[0].length, fields[i + 1]?.index)));
+      fields.forEach((m, i) =>
+        add(m[1], stripped.slice(m.index + m[0].length, fields[i + 1]?.index)),
+      );
     } else {
       const previous = parts.at(-1);
       const content = plainLine(raw);
@@ -172,13 +230,14 @@ function sections(text, headings = []) {
   }
   return parts.map(({ label, body }) => ({ label, body: body.trim().replace(/\s+[·•|]$/u, '') }));
 }
-function sentences(text) {
-  return text.split(/(?:\n+|(?<=[.!?。？！])\s+|(?<=다\.)(?=[가-힣]))/u)
-    .map((s) => s.trim().replace(/^[-•·*]\s+/u, ''))
+function sentences(text: string) {
+  return text
+    .split(/(?:\n+|(?<=[.!?。？！])\s+|(?<=다\.)(?=[가-힣]))/u)
+    .map((s: string) => s.trim().replace(/^[-•·*]\s+/u, ''))
     .filter(Boolean);
 }
 
-function shorten(sentence, limit = 58) {
+function shorten(sentence: string, limit = 58) {
   const chars = Array.from(sentence);
   if (chars.length <= limit) return sentence;
   const prefix = chars.slice(0, limit - 1).join('');
@@ -186,7 +245,7 @@ function shorten(sentence, limit = 58) {
   return (stop > prefix.length / 2 ? prefix.slice(0, stop) : prefix).trimEnd() + '…';
 }
 
-function extract(body, pair = false) {
+function extract(body: string, pair = false) {
   const items = pair ? bulletItems(body) : [];
   if (items.length > 1) {
     const two = items.slice(0, 2).join(' · ');
@@ -200,11 +259,12 @@ function extract(body, pair = false) {
 }
 
 // Reject whole metadata lines only. Never strip fragments from narrative sentences.
-function metadata(line, name) {
+function metadata(line: string, name: string) {
   const value = line.replace(/[.。]$/u, '').trim();
   if (value === name || basicLine.test(value)) return true;
   // A separate full name can precede the age line in a profile.
-  const specs = /(?:남성|여성|남자|여자|남|여)|(?:만\s*)?\d+(?:\.\d+)?\s*(?:세|살|cm|kg|㎝|㎏|센티|킬로)/giu;
+  const specs =
+    /(?:남성|여성|남자|여자|남|여)|(?:만\s*)?\d+(?:\.\d+)?\s*(?:세|살|cm|kg|㎝|㎏|센티|킬로)/giu;
   if (!name || !value.startsWith(name + ' ')) {
     return !value.replace(specs, '').replace(/[\s,·/|()，\\]+/gu, '');
   }
@@ -214,7 +274,7 @@ function metadata(line, name) {
 }
 
 const unavailable = /^(?:없음|미상|비공개|[-?]+)[.]?$/u;
-function overview(card, parsed) {
+function overview(card: Card, parsed?: Section[]): Preview {
   const { text = '', name = '', source } = card;
   if (source === '최근 대사') {
     const line = extract(text.replace(/^“|”$/gu, ''));
@@ -228,7 +288,8 @@ function overview(card, parsed) {
       if (!part) continue;
       // The first bullet often contains both personality and speech style.
       const excerpt = personalityHeadings.includes(label)
-        ? extract(part.body.split('\n')[0]) : extract(part.body, true);
+        ? extract(part.body.split('\n')[0])
+        : extract(part.body, true);
       if (excerpt) return { label, excerpt };
     }
   }
@@ -238,8 +299,14 @@ function overview(card, parsed) {
     const line = lines.find((s, i) => {
       if (metadata(s, name) || /^#{1,6}\s/u.test(s)) return false;
       const next = lines[i + 1];
-      return !(name && s.startsWith(name + ' ') && /^[\p{L}·-]{1,16}$/u.test(s.slice(name.length + 1))
-        && next && metadata(next, '') && /\d/u.test(next));
+      return !(
+        name &&
+        s.startsWith(name + ' ') &&
+        /^[\p{L}·-]{1,16}$/u.test(s.slice(name.length + 1)) &&
+        next &&
+        metadata(next, '') &&
+        /\d/u.test(next)
+      );
     });
     if (line) return { label: part.label || '원문', excerpt: shorten(line) };
   }
@@ -255,7 +322,7 @@ function overview(card, parsed) {
 
 // Preview and reader are independent. One useful field can make a good
 // preview even when the whole introduction is better read as prose.
-function structured(parts) {
+function structured(parts: Section[]) {
   const labels = new Set();
   for (const [index, { label, body }] of parts.entries()) {
     if (!label && index === 0) continue; // optional opening line
@@ -265,7 +332,7 @@ function structured(parts) {
   return labels.size >= 2;
 }
 
-function readerSections(card) {
+function readerSections(card: Card) {
   if (card.source === '최근 대사' || card.source === '자동 등록' || card.layout?.list?.length)
     return [];
   const parts = sections(card.text || '', card.headings);
@@ -274,33 +341,46 @@ function readerSections(card) {
 
 // A single short, explicit role helps tell similar personalities apart.
 // Do not shorten it or lift a relationship out of someone else's bio.
-function quickView(card) {
+function quickView(card: Card): Preview {
   const parts = card.source === '공개 소개' ? sections(card.text || '', card.headings) : undefined;
   const preview = overview(card, parts);
   if (!parts) return preview;
   // For uncertain fields keep the whole source line, not an isolated fragment.
   const clear = structured(parts);
-  if (!clear && (preview.label === '공개 소개' || preview.label === '원문') &&
-      parts.some((p) => p.label && !heading.test(p.label))) {
+  if (
+    !clear &&
+    (preview.label === '공개 소개' || preview.label === '원문') &&
+    parts.some((p) => p.label && !heading.test(p.label))
+  ) {
     const titles = new Set(parts.map((p) => p.label).filter(Boolean));
-    const raw = sentences(card.text).find((line) =>
-      !metadata(line, card.name) && !titles.has(plainLine(line)) &&
-      !heading.test(line) && !/^#{1,6}\s/u.test(line) && !divider.test(line));
+    const raw = sentences(card.text).find(
+      (line) =>
+        !metadata(line, card.name) &&
+        !titles.has(plainLine(line)) &&
+        !heading.test(line) &&
+        !/^#{1,6}\s/u.test(line) &&
+        !divider.test(line),
+    );
     if (raw) return { label: '원문', excerpt: shorten(raw) };
   }
   let hint = basicInfo(card.text);
   if (priority[0].includes(preview.label) && clear) {
-    const role = parts.find(({ label, body }) =>
-      priority[1].includes(label) && Array.from(body).length <= 14 &&
-      !body.includes('\n') && !preview.excerpt.includes(body) && !unavailable.test(body));
+    const role = parts.find(
+      ({ label, body }) =>
+        priority[1].includes(label) &&
+        Array.from(body).length <= 14 &&
+        !body.includes('\n') &&
+        !preview.excerpt.includes(body) &&
+        !unavailable.test(body),
+    );
     if (role) hint = role.body;
   }
   return { ...preview, hint };
 }
 
 // Search a visible introduction without treating the term as the owner's role.
-function matchExcerpt(text, query) {
-  const line = text.split(/\r?\n/).find((s) => s.toLowerCase().includes(query));
+function matchExcerpt(text: string, query: string) {
+  const line = text.split(/\r?\n/).find((s: string) => s.toLowerCase().includes(query));
   if (line === undefined) return '';
   const index = line.toLowerCase().indexOf(query);
   // Case folding can change UTF-16 length. Count original code points for context.
@@ -315,23 +395,37 @@ function matchExcerpt(text, query) {
   return shorten((start > 18 ? '…' : '') + chars.slice(Math.max(0, start - 18)).join(''));
 }
 // Only a declared name identifies a character. A mention in prose is a search hit.
-function directMatch(matches, query) {
+function directMatch(matches: Card[], query: string) {
   if (!query) return;
   const exact = matches.filter((card) => {
     if (card.name.trim().toLowerCase() === query) return true;
     if (card.self) return query === '나' || query === '내';
     if (card.source !== '공개 소개' || !card.text) return false;
-    return sections(card.text, card.headings).some(({ label, body }) =>
-      ['이름', '실명', '활동명'].includes(label) && body.toLowerCase() === query);
+    return sections(card.text, card.headings).some(
+      ({ label, body }) =>
+        ['이름', '실명', '활동명'].includes(label) && body.toLowerCase() === query,
+    );
   });
   if (exact.length === 1) return exact[0];
 }
 
-function combine(profile, speakers) {
-  const cards = new Map();
+function combine(profile: Card[], speakers: Iterable<string>) {
+  const cards = new Map<string, Card>();
   for (const name of speakers) cards.set(name, { name, text: '', source: '대화 중' });
   for (const card of profile) cards.set(card.name, { ...card, source: '공개 소개' });
   return [...cards.values()];
 }
 
-export { publicIntro, basicInfo, withHeadings, sections, bulletItems, matchExcerpt, overview, quickView, readerSections, directMatch, combine };
+export {
+  publicIntro,
+  basicInfo,
+  withHeadings,
+  sections,
+  bulletItems,
+  matchExcerpt,
+  overview,
+  quickView,
+  readerSections,
+  directMatch,
+  combine,
+};

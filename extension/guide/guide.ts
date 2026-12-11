@@ -1,8 +1,9 @@
-import * as writingModule from '../core/writing';
-import * as editorModule from '../content/editor';
-import * as viewModule from '../ui/view';
-const input = document.querySelector('.area textarea');
-const log = document.querySelector('.log');
+import { splitDialogue } from '../core/writing';
+import { applyEdit } from '../content/editor';
+import { mount } from '../ui/view';
+
+const input = document.querySelector<HTMLTextAreaElement>('.area textarea')!;
+const log = document.querySelector('.log')!;
 const initial = input.value;
 const cards = [
   {
@@ -20,11 +21,21 @@ const cards = [
   {
     name: '이로운',
     text: [
-      '19살(고3)', '천문부 부장. 주말에는 천문대에서 봉사한다.',
-      '', '### 관측 장비', '> **1, 쌍안경**', '> **2, 별자리판**',
-      '', '**성격**', '준비성이 철저하고 후배들을 잘 챙긴다.',
-      '', '**말투**', '목소리는 차분하고 설명은 간결하다.',
-      '', '**싫어함**', '예고 없이 바뀌는 관측 일정',
+      '19살(고3)',
+      '천문부 부장. 주말에는 천문대에서 봉사한다.',
+      '',
+      '### 관측 장비',
+      '> **1, 쌍안경**',
+      '> **2, 별자리판**',
+      '',
+      '**성격**',
+      '준비성이 철저하고 후배들을 잘 챙긴다.',
+      '',
+      '**말투**',
+      '목소리는 차분하고 설명은 간결하다.',
+      '',
+      '**싫어함**',
+      '예고 없이 바뀌는 관측 일정',
     ].join('\n'),
   },
   {
@@ -49,7 +60,7 @@ const cards = [
     layout: { bold: [3], list: [] },
   },
 ];
-const sendButton = document.querySelector('#send');
+const sendButton = document.querySelector<HTMLButtonElement>('#send')!;
 const nextScene = [
   '밤하늘에 가느다란 빛이 한 줄 그어진다. 윤슬이 황급히 눈을 감는다.',
   '옥상 문이 열리고, 뒤늦게 도착한 이로운이 망원경을 내려놓는다.',
@@ -59,17 +70,20 @@ let sceneIndex = 0;
 function syncButton() {
   sendButton.textContent = input.value ? '↑' : '▶';
   sendButton.disabled = !input.value && sceneIndex >= nextScene.length;
-  sendButton.title = sendButton.disabled ? '예시가 끝났어요. 처음부터 다시 체험해 보세요.'
-    : input.value ? '체험방에만 표시' : '체험방에서 진행';
+  sendButton.title = sendButton.disabled
+    ? '예시가 끝났어요. 처음부터 다시 체험해 보세요.'
+    : input.value
+      ? '체험방에만 표시'
+      : '체험방에서 진행';
 }
-let writer;
+let writer: ReturnType<typeof mount>;
 function reset() {
   writer?.destroy();
   input.value = initial;
   sceneIndex = 0;
   syncButton();
   log.querySelectorAll('.out, .arrival, .continuation').forEach((n) => n.remove());
-  writer = viewModule.mount(input, {
+  writer = mount(input, {
     tab: true,
     shortcuts: true,
     advance: true,
@@ -80,48 +94,53 @@ function reset() {
     },
     cards,
   });
-  document.querySelectorAll('[data-try]').forEach((b) => {
+  document.querySelectorAll<HTMLButtonElement>('[data-try]').forEach((b) => {
     b.classList.remove('done');
-    b.lastChild.textContent = '↗';
+    b.lastChild!.textContent = '↗';
   });
-  document.querySelector('#step').textContent = '0 / 3';
+  document.querySelector('#step')!.textContent = '0 / 3';
   input.setSelectionRange(initial.length, initial.length);
   log.scrollTop = 0;
 }
 reset();
-document.querySelector('#reset').onclick = reset;
-const done = (type) => {
-  const button = document.querySelector('[data-try="' + type + '"]');
+document.querySelector<HTMLButtonElement>('#reset')!.onclick = reset;
+const done = (type: string) => {
+  const button = document.querySelector('[data-try="' + type + '"]')!;
   button.classList.add('done');
-  button.lastChild.textContent = '✓';
-  document.querySelector('#step').textContent = document.querySelectorAll('.done').length + ' / 3';
+  button.lastChild!.textContent = '✓';
+  document.querySelector('#step')!.textContent = document.querySelectorAll('.done').length + ' / 3';
 };
-for (const b of document.querySelectorAll('[data-try]'))
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-try]'))
   b.onclick = () => {
-    const task = b.dataset.try;
+    const task = b.dataset.try!;
     input.focus({ preventScroll: true });
-    if (innerWidth <= 830) document.querySelector('.stage').scrollIntoView({ block: 'center' });
+    if (innerWidth <= 830) document.querySelector('.stage')!.scrollIntoView({ block: 'center' });
     if (task === 'action') {
       const at = input.value.length;
       writer.close();
       const example =
         (at && !/\s$/.test(input.value) ? ' ' : '') +
         '*소원을 말하려다 피식 웃으며 윤슬에게 망원경을 건넨다.*';
-      const error = editorModule.applyEdit(input, { from: at, to: at, text: example, start: at + example.length - 1 });
+      const error = applyEdit(input, {
+        from: at,
+        to: at,
+        text: example,
+        start: at + example.length - 1,
+      });
       if (error) return writer.notify(error);
       writer.redraw();
     } else if (task === 'arrival') {
       writer.close();
       if (!log.querySelector('.arrival')) {
-        const row = log.querySelector('.message').cloneNode(true);
+        const row = log.querySelector('.message')!.cloneNode(true) as HTMLElement;
         row.classList.add('arrival');
-        const avatar = row.querySelector('img');
+        const avatar = row.querySelector('img')!;
         avatar.alt = '';
         avatar.style.filter = 'hue-rotate(220deg)';
-        const speaker = row.querySelector('b');
+        const speaker = row.querySelector('b')!;
         speaker.setAttribute('data-role', 'speaker-name');
         speaker.textContent = '차은호';
-        row.querySelector('p').textContent = '나 사진부 은호야. 여기서 별 사진 찍어도 돼?';
+        row.querySelector('p')!.textContent = '나 사진부 은호야. 여기서 별 사진 찍어도 돼?';
         log.append(row);
       }
       log.scrollTop = log.scrollHeight;
@@ -139,7 +158,7 @@ function send() {
   if (!input.value.trim()) return;
   const message = document.createElement('div');
   message.className = 'out';
-  for (const p of writingModule.splitDialogue(input.value)) {
+  for (const p of splitDialogue(input.value)) {
     const node = document.createElement(p.action ? 'i' : 'span');
     node.textContent = p.text;
     message.append(node);

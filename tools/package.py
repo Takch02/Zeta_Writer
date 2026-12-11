@@ -6,7 +6,6 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 
 root = Path(__file__).resolve().parents[1]
 ext = root / "dist"
-guide = ext / "guide"
 manifest = json.loads((ext / "manifest.json").read_text())
 prefix = "ZetaWriter-" + manifest["version"]
 dest = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "release"
@@ -15,7 +14,6 @@ dest.mkdir(exist_ok=True, parents=True)
 html = (root / "index.html").read_text(encoding="utf-8")
 assert '<script src=' not in html and '<link rel="stylesheet"' not in html
 assert html.count('data:image/svg+xml;base64,') == 2
-(root / 'index.html').write_text(html, encoding="utf-8")
 (dest / f"{prefix}-Guide.html").write_text(html, encoding="utf-8")
 assets = list(manifest['icons'].values()) + [manifest['background']['service_worker'],
                                               manifest['action']['default_popup']]
@@ -25,9 +23,7 @@ for filename in assets:
     assert (ext / filename).is_file(), filename
 
 files = [root / name for name in ['README.md','DEVELOPMENT.md','TESTING.md','index.html']]
-for folder in ['dist']:
-    files.extend(f for f in (root/folder).rglob('*') if f.is_file() and
-                 f.suffix in {'.js','.html','.css','.svg','.png','.json','.py','.cjs'})
+files.extend(f for f in ext.rglob('*') if f.is_file())
 archive = dest / f"{prefix}.zip"
 with ZipFile(archive, 'w') as z:
     for f in sorted(files):

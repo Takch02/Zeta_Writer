@@ -1,18 +1,24 @@
-import * as writingModule from '../core/writing';
-import * as charactersModule from '../core/characters';
-import * as editorModule from '../content/editor';
-import * as rosterModule from '../content/roster';
+import type { WriterOptions, Edit } from '../types';
+import { actionEdit, currentSpan, isEmptyPair, isLookupKey, keyAction } from '../core/writing';
+import { quickView } from '../core/characters';
+import { advanceButton, anchor as findAnchor, applyEdit } from '../content/editor';
+import { detail, watchRoster } from '../content/roster';
 import { el, icon, btn } from './elements';
-import * as styleModule from './style';
-import * as panelModule from './character-panel';
+import { styles } from './style';
+import { createCharacterPanel } from './character-panel';
+
 // Connect the chat input, toolbar and character panel for a single composer.
-function mount(input, options) {
+function mount(input: HTMLTextAreaElement, options: WriterOptions) {
   const host = document.createElement('zeta-writer');
   const root = host.attachShadow({ mode: 'open' });
   const controller = new AbortController();
-  const on = (node, type, fn, capture = false) =>
-    node.addEventListener(type, fn, { signal: controller.signal, capture });
-  const style = el('style', '', styleModule.styles);
+  const on = <K extends keyof GlobalEventHandlersEventMap>(
+    node: EventTarget,
+    type: K,
+    fn: (event: GlobalEventHandlersEventMap[K]) => void,
+    capture = false,
+  ) => node.addEventListener(type, fn as EventListener, { signal: controller.signal, capture });
+  const style = el('style', '', styles);
   const bar = el('div', 'bar'),
     panel = el('div', 'panel'),
     tip = el('div', 'tip'),
@@ -24,13 +30,13 @@ function mount(input, options) {
   bar.setAttribute('aria-label', 'Zeta Writer 채팅 도구');
   panel.hidden = tip.hidden = toast.hidden = true;
   root.append(style, panel, tip, toast, bar);
-  const anchor = editorModule.anchor(input);
+  const anchor = findAnchor(input);
   if (anchor) anchor.before(host);
   else {
     host.style.cssText = 'position:fixed;z-index:10000';
     document.body.append(host);
     function reposition() {
-      const rect = input.parentElement.getBoundingClientRect();
+      const rect = (input.parentElement ?? input).getBoundingClientRect();
       host.style.left = Math.max(0, rect.left) + 'px';
       host.style.width = rect.width + 'px';
       host.style.bottom = innerHeight - rect.top + 3 + 'px';
@@ -42,7 +48,7 @@ function mount(input, options) {
     on(window, 'resize', reposition);
   }
   function theme() {
-    let node = input;
+    let node: HTMLElement | null = input;
     while (node) {
       const bg = getComputedStyle(node).backgroundColor;
       if (!/rgba\(.*, 0\)$/.test(bg)) {
@@ -57,7 +63,7 @@ function mount(input, options) {
   let composing = false,
     locked = false,
     folded = false,
-    timer;
+    timer: number;
   const mark = btn('지문 넣기 또는 나가기', 'mark', () => toggle());
   const format = el('span', 'mark-label');
   format.append(icon('asterisk'), '지문', icon('asterisk'));
@@ -76,11 +82,20 @@ function mount(input, options) {
   const advanceKeys = el('span', 'advance-keys');
   advanceKeys.append(el('kbd', '', 'Ctrl'), el('span', '', '+'), el('kbd', '', 'Enter'));
   advanceHint.append(advanceLabel, advanceKeys);
-  advanceHint.title = '입력창이 비었을 때 Ctrl과 Enter를 함께 누르면 다음 장면으로 넘어가요. Mac에서는 Control 키를 써요.';
+  advanceHint.title =
+    '입력창이 비었을 때 Ctrl과 Enter를 함께 누르면 다음 장면으로 넘어가요. Mac에서는 Control 키를 써요.';
   let autoGap = -1;
-  const roster = rosterModule.watchRoster(options, refresh);
-  const reader = panelModule.createCharacterPanel({
-    panel, tip, input, roster, options, redraw, returnToChat, cancelReturn, write,
+  const roster = watchRoster(options, refresh);
+  const reader = createCharacterPanel({
+    panel,
+    tip,
+    input,
+    roster,
+    options,
+    redraw,
+    returnToChat,
+    cancelReturn,
+    write,
   });
   const fold = btn(
     '도구 접기',
@@ -96,7 +111,7 @@ function mount(input, options) {
     'fold',
   );
   bar.append(mark, at, state, advanceHint, fold);
-  function notify(message) {
+  function notify(message: string) {
     toast.textContent = message;
     toast.hidden = false;
     clearTimeout(timer);
@@ -105,7 +120,7 @@ function mount(input, options) {
   function redraw() {
     const value = input.value;
     const pos = input.selectionStart;
-    const span = writingModule.currentSpan(value, pos);
+    const span = currentSpan(value, pos);
     const inside = !!span;
     const selected = pos !== input.selectionEnd;
     mark.title = selected ? '선택한 부분에 지문 넣기 또는 빼기' : '지문 넣기 또는 나가기';
@@ -133,7 +148,14 @@ function mount(input, options) {
     reader.refresh();
   }
 
-  let pendingReturn;
+  type ReturnPosition = {
+    start: number;
+    end: number;
+    direction: HTMLTextAreaElement['selectionDirection'];
+    waitForKeyUp: boolean;
+    timer?: number;
+  };
+  let pendingReturn: ReturnPosition | null;
   function cancelReturn() {
     if (!pendingReturn) return;
     clearTimeout(pendingReturn.timer);
@@ -157,9 +179,11 @@ function mount(input, options) {
   function returnToChat(waitForKeyUp = false) {
     const defer = !reader.reading;
     cancelReturn();
-    const position = {
-      start: input.selectionStart, end: input.selectionEnd,
-      direction: input.selectionDirection, waitForKeyUp,
+    const position: ReturnPosition = {
+      start: input.selectionStart,
+      end: input.selectionEnd,
+      direction: input.selectionDirection,
+      waitForKeyUp,
     };
     reader.close();
     pendingReturn = position;
@@ -168,11 +192,11 @@ function mount(input, options) {
     if (defer) position.timer = setTimeout(focusChat, 0);
     else focusChat();
   }
-  function write(edit) {
+  function write(edit: Edit | null) {
     reader.close();
     locked = true;
     try {
-      const error = editorModule.applyEdit(input, edit);
+      const error = applyEdit(input, edit);
       if (error) notify(error);
       return !error;
     } finally {
@@ -182,7 +206,7 @@ function mount(input, options) {
   }
   function toggle() {
     if (composing) return;
-    const edit = writingModule.actionEdit(
+    const edit = actionEdit(
       input.value,
       input.selectionStart,
       input.selectionEnd,
@@ -202,7 +226,14 @@ function mount(input, options) {
     reader.close();
   }
   // Don't let bubbling events from the lookup field reach chat input handlers.
-  for (const event of ['keydown', 'beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend'])
+  for (const event of [
+    'keydown',
+    'beforeinput',
+    'input',
+    'compositionstart',
+    'compositionupdate',
+    'compositionend',
+  ])
     root.addEventListener(event, (e) => e.stopPropagation());
   on(input, 'input', () => {
     cancelReturn();
@@ -226,19 +257,24 @@ function mount(input, options) {
   });
   on(input, 'focus', redraw);
   on(input, 'select', redraw);
-  const isEscape = (e) => e.key === 'Escape' || e.code === 'Escape';
+  const isEscape = (e: KeyboardEvent) => e.key === 'Escape' || e.code === 'Escape';
   // Some IMEs swallow keydown. Also keep the matching keyup out of the
   // site's chat shortcuts, which can blur the newly focused textarea.
-  on(window, 'keyup', (e) => {
-    if (!isEscape(e)) return;
-    const missedDown = reader.isOpen && (e.target === host || e.target === input);
-    if (!missedDown && !pendingReturn?.waitForKeyUp) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (missedDown) return returnToChat();
-    pendingReturn.waitForKeyUp = false;
-    focusChat();
-  }, true);
+  on(
+    window,
+    'keyup',
+    (e) => {
+      if (!isEscape(e)) return;
+      const missedDown = reader.isOpen && (e.target === host || e.target === input);
+      if (!missedDown && !pendingReturn?.waitForKeyUp) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (missedDown) return returnToChat();
+      if (pendingReturn) pendingReturn.waitForKeyUp = false;
+      focusChat();
+    },
+    true,
+  );
   on(window, 'blur', cancelReturn);
   on(
     document,
@@ -270,15 +306,31 @@ function mount(input, options) {
       }
       if (e.target !== input || e.defaultPrevented) return;
       // Observe a normal send without consuming or replaying the key.
-      if (!reader.isOpen && e.key === 'Enter' && e.isTrusted && !e.repeat && !e.ctrlKey &&
-          !e.altKey && !e.metaKey && !e.shiftKey && input.value.trim() &&
-          document.activeElement === input) options.expectResume?.();
-      if (options.advance && e.ctrlKey && e.key === 'Enter' &&
-          !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (
+        !reader.isOpen &&
+        e.key === 'Enter' &&
+        e.isTrusted &&
+        !e.repeat &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey &&
+        !e.shiftKey &&
+        input.value.trim() &&
+        document.activeElement === input
+      )
+        options.expectResume?.();
+      if (
+        options.advance &&
+        e.ctrlKey &&
+        e.key === 'Enter' &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (reader.isOpen || !e.isTrusted || e.repeat || input.value !== '') return;
-        const button = editorModule.advanceButton(input);
+        const button = advanceButton(input);
         if (!button) return notify('지금은 진행 버튼을 사용할 수 없어요.');
         const now = Date.now();
         if (now - lastAdvance < 800) return;
@@ -287,20 +339,26 @@ function mount(input, options) {
         button.click();
         return;
       }
-      if (!reader.isOpen && options.shortcuts &&
-          writingModule.isLookupKey(e, input.value, input.selectionStart, input.selectionEnd)) {
+      if (
+        !reader.isOpen &&
+        options.shortcuts &&
+        isLookupKey(e, input.value, input.selectionStart, input.selectionEnd)
+      ) {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (!e.repeat) reader.open(true);
         return;
       }
       const cancel =
-        options.tab && !reader.isOpen && !e.shiftKey && !e.altKey &&
+        options.tab &&
+        !reader.isOpen &&
+        !e.shiftKey &&
+        !e.altKey &&
         !e.ctrlKey &&
         !e.metaKey &&
         e.key === 'Backspace' &&
-        writingModule.isEmptyPair(input.value, input.selectionStart, input.selectionEnd);
-      const action = cancel ? 'toggle' : writingModule.keyAction(e, reader.isOpen, options.tab);
+        isEmptyPair(input.value, input.selectionStart, input.selectionEnd);
+      const action = cancel ? 'toggle' : keyAction(e, reader.isOpen, options.tab);
       if (!action) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -329,19 +387,22 @@ function mount(input, options) {
   });
   on(document, 'pointerover', (e) => {
     tip.hidden = true;
-    if (!options.hover || reader.isOpen || !e.target.closest?.('[aria-label="Chat messages"]')) return;
-    const target = e.target;
+    const target = e.target as Element | null;
+    if (!options.hover || reader.isOpen || !target?.closest?.('[aria-label="Chat messages"]'))
+      return;
     const name =
-      target.closest('button')?.querySelector('img[alt]')?.alt ||
-      (target.childElementCount === 0 ? target.textContent.trim() : '');
+      target.closest('button')?.querySelector<HTMLImageElement>('img[alt]')?.alt ||
+      (target.childElementCount === 0 ? target.textContent?.trim() : '');
     if (!name || name.length > 60) return;
     const match = roster.cards().find((x) => x.name === name);
     if (!match) return;
-    const card = rosterModule.detail(match);
+    const card = detail(match);
     const line = el('div', 'line');
-    const preview = charactersModule.quickView(card);
-    const caption = card.source === '공개 소개' && preview.label !== card.source
-      ? card.source + ' · ' + preview.label : card.source;
+    const preview = quickView(card);
+    const caption =
+      card.source === '공개 소개' && preview.label !== card.source
+        ? card.source + ' · ' + preview.label
+        : card.source;
     const title = preview.hint ? name + ' · ' + preview.hint : name;
     line.append(el('strong', '', title), el('small', '', caption));
     tip.replaceChildren(line, el('div', '', preview.excerpt));
@@ -371,7 +432,7 @@ function mount(input, options) {
   redraw();
   return {
     host,
-    lookup: (name) => reader.open(true, name),
+    lookup: (name: string) => reader.open(true, name),
     refresh,
     input,
     options,
@@ -379,7 +440,9 @@ function mount(input, options) {
     theme,
     close: reader.close,
     notify,
-    closeReader() { if (reader.reading) returnToChat(); },
+    closeReader() {
+      if (reader.reading) returnToChat();
+    },
     destroy() {
       cancelReturn();
       roster.stop();

@@ -1,11 +1,13 @@
-import * as charactersModule from '../core/characters';
-import * as editorModule from './editor';
+import type { Card, WriterOptions } from '../types';
+import { combine } from '../core/characters';
+import { speakerRows, speakers } from './editor';
+
 // Discover names in the current chat. A quotation is read on demand, never sent to storage.
-function recentLines(names, doc = document) {
-  const linesByName = new Map();
+function recentLines(names: string[], doc = document) {
+  const linesByName = new Map<string, string>();
   const wanted = new Set(names);
   if (!wanted.size) return linesByName;
-  for (const { name, body } of editorModule.speakerRows(doc).reverse()) {
+  for (const { name, body } of speakerRows(doc).reverse()) {
     if (!wanted.has(name)) continue;
     const lines = body?.innerText
       ?.split(/\n+/)
@@ -21,21 +23,23 @@ function recentLines(names, doc = document) {
   return linesByName;
 }
 
-function watchRoster(options, changed) {
+function watchRoster(options: WriterOptions, changed: () => void) {
   const seen = new Set(options.seen || []);
-  const fresh = new Set();
+  const fresh = new Set<string>();
   let initialized = false;
-  let timer;
+  let timer: number | undefined;
   // Local discovery is immediate. Only a worker acknowledgement commits a batch.
-  const pending = new Set();
-  let saving = false, stopped = false, retry;
+  const pending = new Set<string>();
+  let saving = false,
+    stopped = false,
+    retry: number | undefined;
   async function flush(attempt = 0) {
     if (stopped || saving || retry || !pending.size || !options.remember) return;
     const batch = [...pending];
     saving = true;
     let saved = false;
     try {
-      saved = await options.remember(batch) === true;
+      saved = (await options.remember(batch)) === true;
     } catch {
       // A temporarily unavailable worker may reject the request.
     } finally {
@@ -46,18 +50,21 @@ function watchRoster(options, changed) {
       for (const name of batch) pending.delete(name);
       flush();
     } else if (attempt < 3) {
-      retry = setTimeout(() => {
-        retry = undefined;
-        flush(attempt + 1);
-      }, 250 * 2 ** attempt);
+      retry = setTimeout(
+        () => {
+          retry = undefined;
+          flush(attempt + 1);
+        },
+        250 * 2 ** attempt,
+      );
     }
   }
   function scan() {
     clearTimeout(timer);
-    timer = null;
+    timer = undefined;
     const added = [];
     const known = new Set(options.cards.map((c) => c.name));
-    for (const name of editorModule.speakers()) {
+    for (const name of speakers()) {
       if (name === options.player?.name && !known.has(name)) continue;
       if (seen.has(name) || seen.size >= 200) continue;
       seen.add(name);
@@ -78,14 +85,20 @@ function watchRoster(options, changed) {
     childList: true,
     attributes: true,
     characterData: true,
-    attributeFilter: ['alt', 'data-speaker-name', 'data-character-name', 'data-role', 'data-testid'],
+    attributeFilter: [
+      'alt',
+      'data-speaker-name',
+      'data-character-name',
+      'data-role',
+      'data-testid',
+    ],
   });
   return {
     scan,
-    isNew: (name) => fresh.has(name),
+    isNew: (name: string) => fresh.has(name),
     hasNew: () => fresh.size > 0,
-    read: (name) => fresh.delete(name),
-    merge(names) {
+    read: (name: string) => fresh.delete(name),
+    merge(names?: string[]) {
       for (const name of names || []) {
         seen.add(name);
         pending.delete(name);
@@ -93,7 +106,7 @@ function watchRoster(options, changed) {
       for (const card of options.cards) fresh.delete(card.name);
     },
     cards() {
-      return charactersModule.combine(options.cards, seen);
+      return combine(options.cards, seen);
     },
     stop() {
       stopped = true;
@@ -104,7 +117,7 @@ function watchRoster(options, changed) {
   };
 }
 
-function detail(card, quotes) {
+function detail(card: Card, quotes?: Map<string, string>): Card {
   if (card.text) return card;
   const quote = (quotes || recentLines([card.name])).get(card.name);
   if (quote) return { ...card, source: '최근 대사', text: '“' + quote + '”' };

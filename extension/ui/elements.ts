@@ -6,13 +6,13 @@ const paths = {
   fold: 'M6 9l6 6 6-6',
   up: 'M6 15l6-6 6 6',
 };
-function el(tag, cls = '', text = '') {
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') {
   const e = document.createElement(tag);
   e.className = cls;
   if (text) e.textContent = text;
   return e;
 }
-function icon(name) {
+function icon(name: keyof typeof paths) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
@@ -25,11 +25,17 @@ function icon(name) {
     'stroke-linecap': 'round',
     'stroke-linejoin': 'round',
   }))
-    path.setAttribute(k, v);
+    path.setAttribute(k, String(v));
   svg.append(path);
   return svg;
 }
-function btn(label, cls, fn, symbol, caption) {
+function btn(
+  label: string,
+  cls: string,
+  fn: () => void,
+  symbol?: keyof typeof paths | null,
+  caption?: string,
+) {
   const b = el('button', cls);
   b.type = 'button';
   b.title = label;

@@ -1,3 +1,5 @@
+import type { Edit } from '../types';
+
 function findInput(doc = document) {
   const inputs = [...doc.querySelectorAll('textarea')].filter(
     (t) =>
@@ -32,8 +34,8 @@ const speakerLabels = [
 ];
 const labels = speakerLabels.map((selector) => log + ' ' + selector).join(',');
 function speakerRows(doc = document) {
-  const rows = [];
-  const add = (raw, body, node) => {
+  const rows: { name: string; body: HTMLElement | null | undefined; node: Element }[] = [];
+  const add = (raw: string | null, body: Element | null | undefined, node: Element) => {
     const name = raw?.trim();
     if (
       !name ||
@@ -44,9 +46,9 @@ function speakerRows(doc = document) {
       )
     )
       return;
-    rows.push({ name, body, node });
+    rows.push({ name, body: body as HTMLElement | null | undefined, node });
   };
-  for (const img of doc.querySelectorAll(log + ' button img[alt]')) {
+  for (const img of doc.querySelectorAll<HTMLImageElement>(log + ' button img[alt]')) {
     add(img.alt, img.closest?.('button')?.nextElementSibling, img);
   }
   for (const label of doc.querySelectorAll(labels)) {
@@ -58,7 +60,7 @@ function speakerRows(doc = document) {
     add(raw, label.parentElement, label);
   }
   // The two selectors can alternate in a single conversation.
-  return rows.sort((a,b) => {
+  return rows.sort((a, b) => {
     const position = a.node.compareDocumentPosition?.(b.node) || 0;
     return position & 4 ? -1 : position & 2 ? 1 : 0;
   });
@@ -67,7 +69,7 @@ function speakers(doc = document) {
   return [...new Set(speakerRows(doc).map((row) => row.name))];
 }
 // Prefer a sibling of the native input row so the chat reflows naturally.
-function anchor(input) {
+function anchor(input: HTMLTextAreaElement) {
   let row = input.parentElement;
   for (let i = 0; i < 4 && row?.parentElement; i++, row = row.parentElement) {
     const parent = row.parentElement;
@@ -83,23 +85,33 @@ function anchor(input) {
 }
 // The blank composer's play icon is the native Send button. Never rely on
 // button order or fall back to the adjacent Suggested replies control.
-function advanceButton(input) {
-  if (!input.isConnected || input.disabled || input.readOnly || input.value !== '' ||
-      document.activeElement !== input) return;
+function advanceButton(input: HTMLTextAreaElement) {
+  if (
+    !input.isConnected ||
+    input.disabled ||
+    input.readOnly ||
+    input.value !== '' ||
+    document.activeElement !== input
+  )
+    return;
   const box = input.closest('[data-testid="composer-input-box"]');
   if (!box || box.querySelectorAll('textarea').length !== 1) return;
-  const buttons = box.querySelectorAll('button[data-testid="chat-send-button"]');
+  const buttons = box.querySelectorAll<HTMLButtonElement>('button[data-testid="chat-send-button"]');
   if (buttons.length !== 1) return;
   const button = buttons[0];
-  if (button.getAttribute('aria-label') !== 'Send' || button.disabled ||
-      button.getAttribute('aria-disabled') === 'true' || button.getAttribute('aria-busy') === 'true')
+  if (
+    button.getAttribute('aria-label') !== 'Send' ||
+    button.disabled ||
+    button.getAttribute('aria-disabled') === 'true' ||
+    button.getAttribute('aria-busy') === 'true'
+  )
     return;
   const rect = button.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  const visible = document.elementFromPoint(rect.left + rect.width/2, rect.top + rect.height/2);
+  const visible = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
   if (visible && button.contains(visible)) return button;
 }
-function applyEdit(input, edit) {
+function applyEdit(input: HTMLTextAreaElement, edit: Edit | null) {
   if (!input.isConnected || input.disabled || input.readOnly) return '입력창을 다시 확인해 주세요.';
   if (!edit) return '일반 문장이나 지문 한 개를 통째로 선택해 주세요.';
   const { from, to, text, start, end = start } = edit;
@@ -115,7 +127,8 @@ function applyEdit(input, edit) {
       document.execCommand('insertText', false, text);
     } catch {}
     if (input.value === value && next !== value) {
-      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      if (!setter) return '입력창을 다시 확인해 주세요.';
       setter.call(input, next);
       input.dispatchEvent(
         new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }),
