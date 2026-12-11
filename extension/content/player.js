@@ -1,7 +1,7 @@
+import * as profileModule from './profile';
 // Read only the current room's selected role-play profile in the outer Zeta UI.
 // Never click, edit, or query the account profile.
-(() => {
-  const label = (el) => el?.getAttribute('aria-label') || '';
+const label = (el) => el?.getAttribute('aria-label') || '';
   const clean = (s) => (s || '').trim();
   const dialogSelector = '[role="dialog"],dialog';
   const profileTitle = /^(?:내 |추천 )?대화 프로필(?: 선택| 설정| 편집| 추가| 만들기)?$/;
@@ -52,7 +52,8 @@
     if (!name || descriptions.length !== 1) return null;
     return card(name.value, descriptions[0].value);
   }
-  globalThis.ZWPlayer = { activeProfile, confirmedProfile };
+
+(() => {
   if (location.hostname !== 'zeta-ai.io' || window !== top) return;
 
   let last = '',
@@ -79,7 +80,7 @@
   }
   function inspect() {
     if (!enabled || !chrome.runtime?.id) return;
-    const { room, title } = ZWProfile.context();
+    const { room, title } = profileModule.context();
     if (pending && !pending.dialog.isConnected) {
       const candidate = pending;
       if (candidate.room && room !== candidate.room) discard();
@@ -111,7 +112,7 @@
       discard();
       const player = confirmedProfile(dialog, button);
       if (!player) return;
-      const { room, title } = ZWProfile.context();
+      const { room, title } = profileModule.context();
       const plotTitle = clean(
         document.querySelector('header h3, nav h3, [role=banner] h3')?.textContent,
       );
@@ -159,3 +160,5 @@
   window.addEventListener('pagehide', discard);
   configure();
 })();
+
+export { activeProfile, confirmedProfile };

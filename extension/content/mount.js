@@ -1,3 +1,5 @@
+import * as editorModule from './editor';
+import * as viewModule from '../ui/view';
 (() => {
   if (window !== top && location.hostname !== 'frame.pingpong.ai') return;
   let retryDelay = 250,
@@ -85,7 +87,7 @@
       observer.disconnect();
       return;
     }
-    const input = ZW.findInput();
+    const input = editorModule.findInput();
     if (!input) {
       revision++;
       candidate = null;
@@ -140,7 +142,7 @@
     clear();
     roomId = ctx.room;
     options = next;
-    instance = ZW.mount(input, options);
+    instance = viewModule.mount(input, options);
     resumeIfIdle(input);
   }
   function schedule() {

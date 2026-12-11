@@ -3,15 +3,16 @@ const assert = require('node:assert/strict');
 const { readFileSync, existsSync } = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const dir = path.join(__dirname, '../extension');
+const dir = path.join(__dirname, '../dist');
 const read = (name) => readFileSync(path.join(dir, name), 'utf8');
 const ctx = vm.createContext({
   setTimeout, clearTimeout,
   location: { hostname: 'fixture', pathname: '/ko/rooms/abc-def' },
   document: { querySelector: () => ({ textContent: ' 여름 ' }) },
 });
-for (const name of ['core/writing.js', 'core/characters.js', 'content/profile.js', 'content/editor.js']) vm.runInContext(read(name), ctx);
-const { ZW: w, ZWProfile: p } = ctx;
+const {load}=require('./modules.cjs');
+const w={...load(ctx,'core/writing'),...load(ctx,'core/characters'),...load(ctx,'content/editor')};
+const p=load(ctx,'content/profile');
 const plain = (x) => JSON.parse(JSON.stringify(x));
 function change(value, edit) {
   assert.ok(edit);
@@ -280,8 +281,7 @@ test('연속 지문의 경계와 빈 지문 구별', () => {
   assert.equal(w.isEmptyPair('**', 1, 1), true);
   assert.equal(w.isEmptyPair('**', 1, 2), false);
 });
-vm.runInContext(read('content/player.js'), ctx);
-const { activeProfile, confirmedProfile } = ctx.ZWPlayer;
+const {activeProfile, confirmedProfile}=load(ctx,'content/player');
 function card(text, disabled = false) {
   return {
     disabled,

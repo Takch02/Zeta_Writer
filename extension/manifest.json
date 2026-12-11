@@ -27,17 +27,7 @@
         "https://zeta-ai.io/*"
       ],
       "js": [
-        "core/writing.js",
-        "core/characters.js",
-        "content/profile.js",
-        "content/player.js",
-        "content/editor.js",
-        "content/roster.js",
-        "ui/style.js",
-        "ui/elements.js",
-        "ui/character-panel.js",
-        "ui/view.js",
-        "content/mount.js"
+        "content.js"
       ],
       "all_frames": true
     }

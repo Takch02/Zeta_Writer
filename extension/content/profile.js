@@ -1,6 +1,6 @@
+import * as charactersModule from '../core/characters';
 // Runs only in the outer Zeta page. Never request an unseen profile.
-(() => {
-  const trim = (s) => (s || '').replace(/\s+/g, ' ').trim();
+const trim = (s) => (s || '').replace(/\s+/g, ' ').trim();
   // Keep style flags on the line that produced them, even with duplicate text.
   function formattedLines(bio) {
     const lines = [];
@@ -36,7 +36,7 @@
     }
     if (bio) visit(bio);
     if (line.text) flush();
-    const visible = lines.filter(row => !row.text.trim() || ZW.publicIntro(row.text));
+    const visible = lines.filter(row => !row.text.trim() || charactersModule.publicIntro(row.text));
     const start = visible.findIndex(row => row.text.trim());
     const kept = start < 0 ? [] : visible.slice(start);
     const headings = [], list = [];
@@ -69,7 +69,7 @@
       cards.push(card);
       if (cards.length === 80) break;
     }
-    if (cards.length) return { title, cards: ZW.withHeadings(cards) };
+    if (cards.length) return { title, cards: charactersModule.withHeadings(cards) };
   }
   const trigger = 'button[aria-label="Open plot profile"]';
   const plotPath = /\/plots\/([\w-]+)\/profile\/?$/;
@@ -114,7 +114,8 @@
     }
     return {submit, reset};
   }
-  globalThis.ZWProfile = { readProfile, context, formattedLines, delivery };
+
+(() => {
   if (location.hostname !== 'zeta-ai.io' || window !== top) return;
   const roomDelivery = delivery(message => chrome.runtime.sendMessage(message));
   const profileDelivery = delivery(message => chrome.runtime.sendMessage(message));
@@ -127,7 +128,7 @@
     if (opening) inspect();
   }, true);
   function inspect() {
-    if (!chrome.runtime?.id || !globalThis.ZW) return;
+    if (!chrome.runtime?.id) return;
     const current = context();
     roomDelivery.submit(JSON.stringify(current), {type:'roomChanged'});
     const plot = location.pathname.match(plotPath)?.[1];
@@ -176,3 +177,5 @@
   window.addEventListener('popstate', inspect);
   setTimeout(inspect, 100);
 })();
+
+export { readProfile, context, formattedLines, delivery };
