@@ -1030,7 +1030,7 @@ footer {
   const labels = speakerLabels.map((selector) => log + ' ' + selector).join(',');
   function speakerRows(doc = document) {
     const rows = [];
-    const add = (raw, body) => {
+    const add = (raw, body, node) => {
       const name = raw?.trim();
       if (
         !name ||
@@ -1041,10 +1041,10 @@ footer {
         )
       )
         return;
-      rows.push({ name, body });
+      rows.push({ name, body, node });
     };
     for (const img of doc.querySelectorAll(log + ' button img[alt]')) {
-      add(img.alt, img.closest?.('button')?.nextElementSibling);
+      add(img.alt, img.closest?.('button')?.nextElementSibling, img);
     }
     for (const label of doc.querySelectorAll(labels)) {
       const raw =
@@ -1052,9 +1052,13 @@ footer {
         label.getAttribute('data-character-name') ||
         label.textContent;
       if (label.closest?.('[data-author="user"],[data-role="user"],[data-is-user="true"]')) continue;
-      add(raw, label.parentElement);
+      add(raw, label.parentElement, label);
     }
-    return rows;
+    // The two selectors can alternate in a single conversation.
+    return rows.sort((a,b) => {
+      const position = a.node.compareDocumentPosition?.(b.node) || 0;
+      return position & 4 ? -1 : position & 2 ? 1 : 0;
+    });
   }
   function speakers(doc = document) {
     return [...new Set(speakerRows(doc).map((row) => row.name))];
@@ -1607,8 +1611,9 @@ footer {
       showList(search.value, matches[index], scroll, menu.quick);
     }
     function readCard(index) {
-      const item = menu.matches[index];
-      if (!item) return;
+      const card = menu.matches[index];
+      if (!card) return;
+      const item = card.self || card.text ? card : ZW.detail(card);
       if (!menu.reading) menu.scroll = panel.querySelector('.rows')?.scrollTop || 0;
       menu.index = index;
       menu.reading = true;
@@ -1779,7 +1784,6 @@ footer {
       matches.forEach((card, i) => {
         const item = card.self ? card : ZW.detail(card, quotes);
         const row = el('div', item.self ? 'row self' : 'row');
-        matches[i] = item;
         const button = btn((item.self ? '내 설정' : item.name + ' 소개') + ' 보기', 'item', () =>
           readCard(i),
         );

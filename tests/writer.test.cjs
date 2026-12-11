@@ -138,13 +138,15 @@ test('260자 이후의 글과 이모지를 보존하고 목록용 발췌만 짧�
   assert.equal(w.sections(long).at(-1).body, '겨울 하늘을 좋아함');
   assert.equal(w.overview({ text: long }).excerpt, '🌌'.repeat(57) + '…');
 });
+const txt = textContent => ({nodeType:3,textContent});
+const node = (tagName,...childNodes) => ({nodeType:1,tagName,childNodes});
 test('제타에서 확인한 프로필 구조와 중복 아바타 처리', () => {
   const avatar = { alt: 'Profile image of 윤슬' };
   const row = {
     querySelector: () => avatar,
     children: [
       { textContent: '', contains: () => true },
-      { textContent: '윤슬', contains: () => false, nextElementSibling: { innerText: '친구\n털털함' } },
+      { textContent: '윤슬', contains: () => false, nextElementSibling: node('DIV',txt('친구\n털털함')) },
     ],
   };
   const heading = { textContent: '캐릭터', parentElement: { children: [row, row] } };
@@ -463,7 +465,7 @@ test('제타에서 굵게 표시한 단독 제목을 보존하고 문장 속 굵
   const avatar = { alt:'Profile image of 나래' };
   const bio = {
     innerText:'외모\n긴 머리\n달의 이름\n푸른 달이 뜬다.',
-    querySelectorAll:()=>[{innerText:'달의 이름'},{innerText:'푸른 달'}],
+    ...node('DIV',txt('외모\n긴 머리\n'),node('B',txt('달의 이름')),node('BR'),node('STRONG',txt('푸른 달')),txt('이 뜬다.')),
   };
   const row = {querySelector:()=>avatar,children:[{textContent:'나래',contains:()=>false,nextElementSibling:bio}]};
   const doc = {querySelector:()=>({textContent:'초승달'}),querySelectorAll:()=>[{textContent:'캐릭터',parentElement:{children:[row]}}]};
@@ -591,7 +593,7 @@ test('대사는 항목 모양이어도 원문 유지', () => {
 test('작가의 전체 줄 강조와 목록을 본문과 분리하여 보관한다', () => {
   const bio={
     innerText:'여름 기록\n별을 본다.\n밤을 걷는다.',
-    querySelectorAll:(selector)=>selector==='li' ? [{innerText:'별을 본다.'},{innerText:'밤을 걷는다.'}] : [{innerText:'여름 기록'}],
+    ...node('DIV',node('B',txt('여름 기록')),node('UL',node('LI',txt('별을 본다.')),node('LI',txt('밤을 걷는다.')))),
   };
   const avatar={alt:'Profile image of 아린'};
   const row={querySelector:()=>avatar,children:[{textContent:'아린',contains:()=>false,nextElementSibling:bio}]};
@@ -650,4 +652,11 @@ test('한 줄 복합 항목은 다른 사람의 성격을 앞 문장에 붙이�
 test('대소문자 변환으로 길이가 변해도 검색 발췌는 원문 한 줄만 포함한다', () => {
   assert.equal(w.matchExcerpt('İ\nabc\n다음 줄','abc'),'abc');
   assert.equal(w.matchExcerpt('İ'.repeat(19)+'ABC','abc'),'…'+'İ'.repeat(18)+'ABC');
+});
+test('반복 문구, 숨김 줄, 비공개 안내가 있어도 실제 행에만 서식이 남는다',()=>{
+  const bio=node('DIV',node('BR'),txt('비공개\n차분함\n'),node('STRONG',txt('차분함')),
+    node('BR'),{...node('DIV',txt('숨김')),hidden:true},node('LI',txt('차분함')),txt('차분함'));
+  assert.deepEqual(plain(p.formattedLines(bio)),{
+    text:'차분함\n차분함\n차분함\n차분함',headings:[1],list:[2],
+  });
 });

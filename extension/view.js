@@ -276,8 +276,9 @@
       showList(search.value, matches[index], scroll, menu.quick);
     }
     function readCard(index) {
-      const item = menu.matches[index];
-      if (!item) return;
+      const card = menu.matches[index];
+      if (!card) return;
+      const item = card.self || card.text ? card : ZW.detail(card);
       if (!menu.reading) menu.scroll = panel.querySelector('.rows')?.scrollTop || 0;
       menu.index = index;
       menu.reading = true;
@@ -448,7 +449,6 @@
       matches.forEach((card, i) => {
         const item = card.self ? card : ZW.detail(card, quotes);
         const row = el('div', item.self ? 'row self' : 'row');
-        matches[i] = item;
         const button = btn((item.self ? '내 설정' : item.name + ' 소개') + ' 보기', 'item', () =>
           readCard(i),
         );

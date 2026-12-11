@@ -1499,3 +1499,13 @@ test('설정 변경 전후의 저장 요청이 프로필 해제와 재활성화 
     assert.deepEqual(chrome.storage.session.data,{});
   }
 });
+test('이름표와 아바타가 섞인 목록의 상세는 클릭 시점에서 가장 최근 대사를 읽는다',async()=>{
+  const {doc,button}=await mounted();
+  const avatar={alt:'별하',compareDocumentPosition:()=>2,closest:()=>({nextElementSibling:{innerText:'별하\n지금'}})};
+  doc.labels=[{getAttribute:()=>null,textContent:'별하',parentElement:{innerText:'별하\n이전'},compareDocumentPosition:()=>4}];
+  doc.images=[avatar];
+  button('등장인물 목록').click();
+  avatar.closest=()=>({nextElementSibling:{innerText:'별하\n최신'}});
+  button('별하 소개 보기').click();
+  assert.equal(doc.activeElement.querySelector('.description').textContent,'“최신”');
+});

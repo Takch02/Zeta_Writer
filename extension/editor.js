@@ -34,7 +34,7 @@
   const labels = speakerLabels.map((selector) => log + ' ' + selector).join(',');
   function speakerRows(doc = document) {
     const rows = [];
-    const add = (raw, body) => {
+    const add = (raw, body, node) => {
       const name = raw?.trim();
       if (
         !name ||
@@ -45,10 +45,10 @@
         )
       )
         return;
-      rows.push({ name, body });
+      rows.push({ name, body, node });
     };
     for (const img of doc.querySelectorAll(log + ' button img[alt]')) {
-      add(img.alt, img.closest?.('button')?.nextElementSibling);
+      add(img.alt, img.closest?.('button')?.nextElementSibling, img);
     }
     for (const label of doc.querySelectorAll(labels)) {
       const raw =
@@ -56,9 +56,13 @@
         label.getAttribute('data-character-name') ||
         label.textContent;
       if (label.closest?.('[data-author="user"],[data-role="user"],[data-is-user="true"]')) continue;
-      add(raw, label.parentElement);
+      add(raw, label.parentElement, label);
     }
-    return rows;
+    // The two selectors can alternate in a single conversation.
+    return rows.sort((a,b) => {
+      const position = a.node.compareDocumentPosition?.(b.node) || 0;
+      return position & 4 ? -1 : position & 2 ? 1 : 0;
+    });
   }
   function speakers(doc = document) {
     return [...new Set(speakerRows(doc).map((row) => row.name))];

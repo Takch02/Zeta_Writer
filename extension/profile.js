@@ -1,6 +1,52 @@
 // Runs only in the outer Zeta page. Never request an unseen profile.
 (() => {
   const trim = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  // Keep style flags on the line that produced them, even with duplicate text.
+  function formattedLines(bio) {
+    const lines = [];
+    let line = {text:'', bold:true, list:true};
+    function flush() {
+      lines.push(line);
+      line = {text:'', bold:true, list:true};
+    }
+    function visit(node, bold = false, list = false) {
+      if (node.nodeType === 3) {
+        const chunks = (node.textContent || '').split(/\r?\n/);
+        chunks.forEach((part,i) => {
+          if (i) flush();
+          line.text += part;
+          if (part.trim()) {
+            line.bold &&= bold;
+            line.list &&= list;
+          }
+        });
+        return;
+      }
+      if (node.nodeType !== 1 || node.hidden) return;
+      const css = node.ownerDocument?.defaultView?.getComputedStyle(node);
+      if (css?.display === 'none' || css?.visibility === 'hidden') return;
+      const tag = node.tagName;
+      if (tag === 'BR') return flush();
+      if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(tag)) return;
+      const block = /^(P|DIV|LI|UL|OL|H[1-6]|SECTION|BLOCKQUOTE|PRE)$/.test(tag);
+      if (block && line.text) flush();
+      const strong = bold || /^(H[1-6]|B|STRONG)$/.test(tag) || node.getAttribute?.('role') === 'heading';
+      for (const child of node.childNodes) visit(child, strong, list || tag === 'LI');
+      if (block && line.text) flush();
+    }
+    if (bio) visit(bio);
+    if (line.text) flush();
+    const visible = lines.filter(row => !row.text.trim() || ZW.publicIntro(row.text));
+    const start = visible.findIndex(row => row.text.trim());
+    const kept = start < 0 ? [] : visible.slice(start);
+    const headings = [], list = [];
+    kept.forEach((row,i) => {
+      if (!row.text.trim()) return;
+      if (row.bold) headings.push(i);
+      if (row.list) list.push(i);
+    });
+    return {text:kept.map(row=>row.text).join('\n').trim(),headings,list};
+  }
   function readProfile(doc) {
     const title = trim(doc.querySelector('header h3, nav h3, [role=banner] h3')?.textContent);
     const heading = [...doc.querySelectorAll('main h3')].find((h) => trim(h.textContent) === '캐릭터');
@@ -15,20 +61,7 @@
       );
       if (!info || !name || name.length > 60 || cards.some((c) => c.name === name)) continue;
       const bio = info.nextElementSibling;
-      const text = ZW.publicIntro(bio?.innerText || '');
-      // Only accept an entire visible line. Inline emphasis in a sentence is not a heading.
-      const marks = bio?.querySelectorAll?.('h1,h2,h3,h4,h5,h6,[role="heading"],strong,b') || [];
-      const labels = new Set([...marks].map((node) => trim(node.innerText)).filter(Boolean));
-      const listItems = bio?.querySelectorAll?.('li') || [];
-      const listLabels = new Set([...listItems].map((node) => trim(node.innerText)).filter(Boolean));
-      const list = [];
-      const headings = [];
-      if (labels.size || listLabels.size) {
-        text.split('\n').forEach((line, i) => {
-          if (labels.has(trim(line))) headings.push(i);
-          if (listLabels.has(trim(line))) list.push(i);
-        });
-      }
+      const {text, headings, list} = formattedLines(bio);
       const card = { name, text };
       if (headings.length) card.headings = headings;
       // Preserve the author's own formatting separately from inferred headings.
@@ -42,7 +75,7 @@
     room: location.pathname.match(/\/rooms\/([\w-]+)\/?$/)?.[1] || '',
     title: trim(document.querySelector('button[aria-label="Open plot profile"]')?.textContent),
   });
-  globalThis.ZWProfile = { readProfile, context };
+  globalThis.ZWProfile = { readProfile, context, formattedLines };
   if (location.hostname !== 'zeta-ai.io' || window !== top) return;
   let lastRoom = '',
     lastProfile = '',
