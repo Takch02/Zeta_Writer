@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zeta Writer · 사용 가이드와 체험</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header class="mast">
+  <div class="brand"><span class="logo">Z<sup>✦</sup></span>Zeta Writer</div>
+  <nav><a href="#install">설치 방법</a><a href="#tips">단축키</a><a class="go" href="https://zeta-ai.io/ko/rooms" target="_blank" rel="noopener">제타 열기 ↗</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="copy">
+      <small class="tag"><i></i> CHROME EXTENSION　/　v1.6.7</small>
+      <h1>하고 싶은 말에<br><em>표정</em>을 더해요.</h1>
+      <p>대사 사이에 지문을 넣고, 낯선 이름은 그 자리에서 확인하세요. 제타 웹에서 쓰는 작은 채팅 도구예요.</p>
+      <div class="guide"><div class="caption">직접 해보기 <small id="step">0 / 3</small></div>
+        <button data-try="action"><kbd>Tab</kbd><span><b>지문 쓰기</b><small>지문만 보내려면 Enter, 대사를 이으려면 Tab을 눌러요.</small></span><i>↗</i></button>
+        <button data-try="arrival"><kbd>+1</kbd><span><b>여섯 번째 인물 등장</b><small>인물 목록을 열어 차은호 옆의 ‘새 인물’을 확인하세요.</small></span><i>↗</i></button>
+        <button data-try="person"><kbd>/</kbd><span><b>인물 바로 보기</b><small>한결의 소개를 열고 Esc 한 번으로 채팅에 돌아와요.</small></span><i>↗</i></button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="demo-label"><span>체험용 대화방</span><button id="reset">↻　처음으로</button></div>
+      <div class="chat">
+        <div class="scene">
+          <svg viewBox="0 0 480 148" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#38326e"/><stop offset=".58" stop-color="#8f7dc4"/><stop offset="1" stop-color="#ffc6ab"/></linearGradient>
+              <radialGradient id="glow"><stop stop-color="#ffe4af" stop-opacity=".45"/><stop offset="1" stop-color="#fff0ce" stop-opacity="0"/></radialGradient>
+              <pattern id="lights" width="17" height="14" patternUnits="userSpaceOnUse"><rect width="5" height="4" fill="#ffe0a5" opacity=".8"/><rect x="9" y="7" width="5" height="4" fill="#ddbcfa" opacity=".5"/></pattern>
+            </defs>
+            <rect width="480" height="148" fill="url(#sky)"/>
+            <circle cx="344" cy="56" r="76" fill="url(#glow)"/><circle cx="344" cy="56" r="23" fill="#fff1cc"/>
+            <path d="M0 95H68V85H83V94H152V99H189V93H229V75H234V65H236V75H243V106H283V96H310V110H363V87H384V68H411V111H450V81H480V148H0" fill="#595080" opacity=".55"/>
+            <g fill="#312e52"><path id="city" d="M0 72H36V118H65V105H94V126H125V117H185V88H211V139H260V109H286V120H308V95H335V130H367V103H401V82H420V108H447V52H480V148H0" />
+            </g><use href="#city" fill="url(#lights)" style="opacity:.45;fill:url(#lights)"/>
+            <path d="M0 14Q163 108 480 0M0 30Q164 125 480 20" stroke="#222037" stroke-width="1.6" fill="none"/>
+            <path d="M70 148V30M53 40H89M58 32V40M81 32V39" stroke="#29263e" stroke-width="5"/>
+            <g fill="#fff3e5"><circle cx="208" cy="23" r="1"/><circle cx="321" cy="15" r="1.2"/><circle cx="145" cy="39" r="1.2"/><circle cx="27" cy="55" r="1"/><circle cx="409" cy="40" r="1.5"/><path d="m267 35 1.5 4.5 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/></g>
+            <path d="M0 141H480" stroke="#191922" stroke-width="14"/>
+          </svg>
+          <div><small>EP. 01　 /　 천문부</small><strong>옥상에서 보낸 여름</strong></div>
+        </div>
+        <div class="log" role="log" aria-label="Chat messages">
+          <p class="narration">종이 울리고, 약속한 일곱 시가 됐다.</p>
+          <div class="message"><span class="face"><img alt="" src="dawn.svg"></span><div><b>윤슬</b><p>오늘 별똥별 떨어진대. 너 소원 생각했어?</p></div></div>
+          <div class="message"><span class="face"><img alt="" src="night.svg"></span><div><b>이로운</b><p>둘 다 옥상이지? 망원경 들고 올라갈게.</p></div></div>
+          <p class="narration">윤슬이 문득 네 쪽으로 몸을 기울인다.</p>
+        </div>
+        <div class="composer"><div class="row"><div class="area" data-testid="composer-input-box"><textarea aria-label="체험용 대화 입력" placeholder="내용 입력하기" maxlength="5000" rows="2"></textarea><button id="send" type="button" title="체험방에서 진행" data-testid="chat-send-button" aria-label="Send">▶</button></div></div></div>
+      </div>
+      <div class="safe">이 대화방은 예시예요. 제타로 전송되지 않아요.</div>
+    </div>
+  </section>
+  <section class="info" id="install"><small>01　/　SETUP</small><h2>Chrome에 설치하기</h2>
+    <ol><li>받은 ZIP 파일의 압축을 풀고 <code>extension</code> 폴더 안에 <code>manifest.json</code>이 있는지 확인해요.</li>
+    <li>PC Chrome 주소창에 <code>chrome://extensions</code>를 입력하고 오른쪽 위의 <b>개발자 모드</b>를 켜요.</li>
+    <li><b>압축해제된 확장 프로그램을 로드합니다</b>를 눌러 <code>extension</code> 폴더를 선택해요. 이 폴더는 그대로 보관하세요.</li>
+    <li>열어 둔 제타 탭을 새로고침한 뒤 작품 소개를 한 번 열고 대화방으로 돌아오세요. 입력창 위에 <code>*지문*</code> 버튼이 나타나요.</li></ol>
+    <p>업데이트할 때는 원래 로드한 폴더를 백업하고 그 안의 파일을 새 extension 폴더의 내용으로 교체하세요. 확장 관리 화면에서 Zeta Writer를 새로고침한 뒤 제타 탭도 새로고침하세요.</p>
+  </section>
+  <section class="info" id="tips"><small>02　/　PLAY</small><h2>직접 쓰면서 익히기</h2>
+    <dl><dt>Tab</dt><dd>커서 자리에 <code>**</code>를 넣고 그 사이에서 써요. 내용을 쓰고 바로 Enter로 보내거나 Tab으로 한 칸 띄워 대사를 이어요. 비어 있을 때 Tab이나 Backspace로 취소해요.</dd>
+    <dt>드래그 + Tab</dt><dd>문장을 드래그하고 Tab을 누르거나 <code>*지문*</code> 버튼을 누르면 선택한 부분을 별표로 감싸요. 이미 지문인 <code>*살짝 웃으며*</code>에서 <code>살짝 웃으며</code>만 선택해도, 양쪽 별표까지 선택해도 같은 방법으로 별표만 뺄 수 있어요.</dd>
+    <dt>내 설정</dt><dd>제타 대화방 메뉴에서 ‘대화 프로필’을 한 번 열고 돌아오세요. 현재 선택된 이름과 설명이 인물 목록 맨 위에 나타나요. 체험방에서는 서하로 연습해요. 빈 입력창에서 /나를 입력하면 내 설정이 바로 열려요.</dd>
+    <dt>인물 자동 등록</dt><dd>대화 중 아바타나 화자 이름표에서 읽은 이름을 방별로 모아요. 새로 감지된 사람은 ‘새 인물’로 표시하고, 소개를 열면 표시가 사라져요. 지문에서만 언급한 이름은 추가하지 않아요. 스크롤해서 이전 대화가 사라져도 이번 브라우저 세션 동안 이름이 남아요. 체험방은 예시 소개 다섯 개로 시작해요. ‘여섯 번째 인물 등장’을 눌러 새 이름이 등록되는 모습을 볼 수 있어요.</dd>
+    <dt>/ 이름 검색</dt><dd>빈 입력창이나 공백 뒤에서 <code>/한결</code>을 입력해 보세요. 이름이나 실명, 활동명이 한 명과 정확히 일치하면 소개가 바로 열려요. ‘부장’처럼 일부만 입력했을 때는 ↑ ↓로 고르고 Enter를 눌러요. 단어 중간에서는 Ctrl + /로 열 수 있어요.</dd>
+    <dt>//</dt><dd>맨 앞이나 공백 뒤에 슬래시 자체를 쓰려면 두 번 누르세요. 날짜나 주소 안의 슬래시는 한 번만 누르면 돼요. @와 #은 그대로 쓸 수 있어요.</dd>
+    <dt>내 대사 없이 진행</dt><dd>입력창이 비면 ▶ 옆에 단축키가 보여요. <code>Ctrl</code>과 <code>Enter</code>를 함께 눌러 다음 장면으로 넘어가세요. Mac에서는 Control 키를 써요. 체험방에는 예시 장면 세 개가 있어요. 실제 방에서는 제타의 ▶ 버튼을 직접 누를 때와 같은 이용 한도나 비용이 적용될 수 있어요. 방향키로 AI 추천을 요청하지 않아요.</dd>
+    <dt>입력창 복귀</dt><dd>제타에서 대사를 보내거나 다음 장면으로 넘어간 뒤 입력창이 잠깐 비활성화되면 같은 방에서 입력을 이어갈 수 있도록 도와줘요. 다른 곳을 클릭하거나 탭을 바꾸면 복귀를 취소해요.</dd>
+    <dt>인물 버튼</dt><dd>여러 명을 비교할 때는 입력창 위 ‘인물’을 누르세요. 성격이나 역할 등 소개에서 뽑은 문장을 보여줘요. 이름을 누르면 전체 소개를 읽을 수 있어요. 항목 구분이 모호한 글은 원문으로 열려요. 다른 사람을 보려면 ‘목록’을 누르세요.</dd>
+    <dt>이름에 마우스 올리기</dt><dd>작품 프로필을 방문하면 공개된 소개가 연결돼요. 아직 소개가 없으면 화면에 남은 최근 대사를 보여줘요. 대화방으로 바로 들어갔다면 작품 제목을 눌러 공개 소개를 한 번 볼 수 있어요.</dd>
+    <dt>Esc</dt><dd>목록과 상세 어디서든 한 번 누르면 쓰던 자리로 돌아와요. 체험방에서 ‘잠깐 ’을 쓰고 /한결을 입력해 보세요. Esc를 한 번 누르고 바로 ‘기다려’를 이어 쓰면 ‘잠깐 기다려’가 돼요. 닫힌 상태에서 Enter는 제타의 원래 동작을 따라요. Shift + Tab으로 입력창을 벗어날 수 있어요.</dd>
+</dl>
+  </section>
+  <section class="info"><small>03　/　PRIVACY</small><h2>내 기기에 남는 정보</h2>
+    <p>인물 도감은 이 브라우저에서 공개 소개의 문장을 골라 보여줘요. 확장 프로그램은 대화나 인물 소개를 외부 서버에 보내지 않아요. 사용 설정은 이 브라우저에 저장돼요. 방별로 연결한 내 대화 프로필, 자동 인식한 이름과 열어 본 작품의 공개 소개는 브라우저 세션 동안만 기억해요. 도구 모음의 확장 아이콘에서 인물 검색과 대사 없이 진행 단축키를 각각 끄거나 정보 기억을 끄고 저장한 항목을 지울 수 있어요.</p>
+    <p>공개 소개가 없는 인물은 현재 화면에 남은 최근 대사를 참고해요. 발췌할 문장이 없는 소개는 인물 이름을 눌러 전체 내용을 확인하세요. 이 체험방의 변경 사항은 페이지를 새로고침하면 초기화돼요.</p>
+  </section>
+</main><footer>Zeta Writer　·　비공식 Chrome 확장 프로그램</footer>
+<script src="core.js"></script><script src="editor.js"></script><script src="roster.js"></script><script src="style.js"></script><script src="view.js"></script><script src="guide.js"></script>
+</body></html>
