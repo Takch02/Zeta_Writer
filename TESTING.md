@@ -6,6 +6,11 @@ Node.js 22.12 이상에서 `npm ci`와 `npm test`를 순서대로 실행한다. 
 
 `tests/writer.test.cjs`는 개별 모듈을 격리해서 편집과 인물 발췌를 검사한다. `tests/integration.test.cjs`의 채팅창 통합 검사는 실제 빌드한 콘텐츠 스크립트와 워커를 모의 DOM 및 Chrome API 위에서 실행한다. `tests/build.test.cjs`는 팝업에서 도움말로 가는 경로와 오프라인 체험판, 설정과 삭제 요청을 검사한다.
 
+## 체험판과 배포본을 확인한 방법
+
+- `npm test`는 새로 만든 HTML과 저장소의 `index.html`을 바이트 단위로 비교한다. 별도 작업 폴더에서 HTML 끝에 임의 문구를 추가한 뒤 테스트가 실패하고 해당 파일이 그대로 남는 것을 확인했다. `npm run build`로 다시 만들면 일치한다.
+- `tools/package.py`가 단독 HTML을 복사할 때 원본 바이트를 보존한다. macOS에서 LF, CRLF, 혼합 줄바꿈으로 만든 파일 각각에 대해 원본과 단독 HTML, ZIP 안의 HTML이 일치하는지 확인했다. Windows에서 직접 실행한 결과는 아직 없다.
+
 ## 확인한 내용
 
 | 구분 | 결과와 범위 |
