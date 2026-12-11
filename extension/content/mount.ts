@@ -65,6 +65,25 @@ import { mount } from '../ui/view';
     if (width && height && document.elementFromPoint(left + width / 2, top + height / 2) === input)
       input.focus({ preventScroll: true });
   }
+  // Pointer events outside the embedded chat never reach its document.
+  // Only send a fixed dismissal signal, without chat data or pointer coordinates.
+  const dismiss = 'zeta-writer:outside-pointer';
+  if (window === top && location.hostname === 'zeta-ai.io') {
+    document.addEventListener('pointerdown', (event) => {
+      if (!event.isTrusted || !location.pathname.includes('/rooms/')) return;
+      for (const frame of document.querySelectorAll<HTMLIFrameElement>('iframe')) {
+        frame.contentWindow?.postMessage(dismiss, 'https://frame.pingpong.ai');
+      }
+    }, true);
+  } else if (window !== top) {
+    window.addEventListener('message', (event) => {
+      if (event.source !== top || event.origin !== 'https://zeta-ai.io' || event.data !== dismiss)
+        return;
+      cancelResume();
+      instance?.dismissPanel();
+    });
+  }
+
   // Any new navigation or an intentional move to another control wins.
   document.addEventListener('pointerdown', cancelResume, true);
   document.addEventListener('keydown', cancelResume, true);

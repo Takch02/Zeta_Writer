@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Zeta Writer · 제타 라이터",
   "description": "제타에서 Tab으로 지문을 쓰고, 인물 도감에서 이름과 소개를 검색하고 성격과 원문을 확인하세요.",
-  "version": "1.6.11",
+  "version": "1.6.12",
   "minimum_chrome_version": "110",
   "permissions": [
     "storage"

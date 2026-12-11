@@ -368,12 +368,18 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
     },
     true,
   );
+  function dismissPanel() {
+    cancelReturn();
+    if (reader.isOpen) reader.close();
+  }
   on(
     document,
     'pointerdown',
     (e) => {
-      cancelReturn();
-      if (e.target !== host && reader.isOpen) reader.close();
+      const path = e.composedPath();
+      // Let the trigger toggle on click, otherwise it would reopen immediately.
+      if (path.includes(panel) || path.includes(at)) return;
+      dismissPanel();
     },
     true,
   );
@@ -437,6 +443,7 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
     redraw,
     theme,
     close: reader.close,
+    dismissPanel,
     notify,
     closeReader() {
       if (reader.reading) returnToChat();

@@ -169,6 +169,7 @@ class Element {
   dispatchEvent(e) {
     const obj = {
       target: this,
+      composedPath() { return [this.target]; },
       preventDefault() {
         this.prevented = true;
       },
@@ -245,6 +246,7 @@ async function mounted(failSettings = false) {
   let refresh, storageChange;
   let observe, mutateComposer;
   const frame = new Element('window');
+  const parentWindow = {};
   const context = vm.createContext({
     innerHeight: 720,
     innerWidth: 480,
@@ -253,7 +255,7 @@ async function mounted(failSettings = false) {
     setTimeout,
     setInterval: () => {},
     document: doc,
-    top: {},
+    top: parentWindow,
     window: frame,
     HTMLTextAreaElement: Element,
     InputEvent: class {
@@ -313,7 +315,7 @@ async function mounted(failSettings = false) {
     field.dispatchEvent({ type: 'input' });
     return field;
   };
-  return { doc, input, host, root, type, key, button, update, box, room, chrome, change, search, frame, mutateComposer, storageChange };
+  return { parentWindow, doc, input, host, root, type, key, button, update, box, room, chrome, change, search, frame, mutateComposer, storageChange };
 }
 test('실제 뷰 연결부터 Tab 입력, 메뉴 선택, Enter 전달까지', async () => {
   const { key, type, input, root, button } = await mounted();
@@ -1678,4 +1680,40 @@ test('저장을 끄면 기기에서 프로필을 지우고 세션 안에서만 �
   assert.equal((await call({type:'context'})).player.text,'연극부');
   await chrome.storage.session.clear();
   assert.equal((await call({type:'context'})).player,null);
+});
+
+test('도감 안쪽과 인물 버튼은 유지하고 바깥 클릭은 초안과 클릭 동작을 보존하며 닫는다', async () => {
+  const { doc, button, type, input, host, root } = await mounted();
+  type('작성 중');
+  const trigger = button('등장인물 목록');
+  const panel = root().querySelector('.panel');
+  trigger.click();
+  for (const target of [panel, trigger]) {
+    doc.dispatchEvent({type:'pointerdown', target:host(), composedPath:()=>[target,host()]});
+    assert.equal(panel.hidden,false);
+  }
+  const click = doc.dispatchEvent({type:'pointerdown',target:input});
+  assert.equal(panel.hidden,true);
+  assert.equal(click.prevented,undefined);
+  assert.equal(input.value,'작성 중');
+});
+
+test('제타 상위 화면의 바깥 클릭만 상세 화면과 검색창을 닫는다', async () => {
+  const { frame, parentWindow, button, root, key, input, type } = await mounted();
+  type('초안 ');
+  const panel = root().querySelector('.panel');
+  const signal = {type:'message',source:parentWindow,origin:'https://zeta-ai.io',data:'zeta-writer:outside-pointer'};
+  button('등장인물 목록').click();
+  button('별하 소개 보기').click();
+  for (const invalid of [{source:{}},{origin:'https://example.org'},{data:'other'}]) {
+    frame.dispatchEvent({...signal,...invalid});
+    assert.equal(panel.hidden,false);
+  }
+  frame.dispatchEvent(signal);
+  assert.equal(panel.hidden,true);
+  lookup(key);
+  assert.equal(panel.hidden,false);
+  frame.dispatchEvent(signal);
+  assert.equal(panel.hidden,true);
+  assert.equal(input.value,'초안 ');
 });
