@@ -91,7 +91,6 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
     tip,
     input,
     roster,
-    options,
     redraw,
     returnToChat,
     cancelReturn,

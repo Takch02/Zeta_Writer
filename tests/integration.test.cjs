@@ -302,7 +302,7 @@ async function mounted(failSettings = false) {
     await tick();
   };
   const change = async (names) => {
-    doc.images = names.map((alt) => ({ alt }));
+    doc.images = names.map((alt) => typeof alt === "string" ? { alt } : alt);
     observe();
     await new Promise((resolve) => setTimeout(resolve, 130));
     await tick();
@@ -627,13 +627,13 @@ test('검색 단축키 비활성화와 붙여넣기는 원문 보존', async () 
   assert.equal(lookup(key).prevented, undefined);
   assert.equal(input.value, '안녕 @별하 ');
 });
-test('내 설정은 방별 세션에만 보관, 이름만 다시 읽어도 기존 설명 유지', async () => {
+test('내 설정은 방별로 복원, 이름만 다시 읽어도 기존 설명 유지', async () => {
   const { call, chrome, room } = browser();
   const put = (player) => call({ type: 'player', room: 'abc', player }, outer);
   assert.ok(await put({ name: '수원', text: '마술부 소속' }));
   await put({ name: '수원', text: '', partial: true });
   assert.equal((await call({ type: 'context' })).player.text, '마술부 소속');
-  assert.deepEqual(chrome.storage.local.data, {});
+  assert.equal(chrome.storage.local.data["player:abc"].text, "마술부 소속");
   room.room = 'xyz';
   assert.equal(await put({ name: '은하', text: '내용' }), false);
   assert.equal((await call({ type: 'context' })).player, null);
@@ -641,12 +641,14 @@ test('내 설정은 방별 세션에만 보관, 이름만 다시 읽어도 기�
   await put({ name: '은하', text: '', partial: true });
   assert.equal((await call({ type: 'context' })).player.text, '');
 });
-test('내 프로필 읽기 해제 및 외부 프레임의 임의 프로필 변경 차단', async () => {
+test('이전 자동 연결 설정 무시 및 외부 프레임의 임의 프로필 변경 차단', async () => {
   const { call, chrome } = browser();
   const message = { type: 'player', room: 'abc', player: { name: '수원', text: '등장' } };
   await call(message, frame);
   assert.deepEqual(chrome.storage.session.data, {});
   chrome.storage.local.data.playerSync = false;
+  assert.equal(await call(message, outer), true);
+  chrome.storage.local.data.enabled = false;
   assert.equal(await call(message, outer), false);
   assert.deepEqual(chrome.storage.session.data, {});
 });
@@ -655,7 +657,7 @@ test('이전에 자동 등록한 내 이름은 프로필을 연결하거나 수�
   button('등장인물 목록').click();
   assert.ok(button('수원 소개 보기'));
   for (const text of ['사진부', '방송부']) {
-    chrome.storage.session.data['player:abc'] = { name: '수원', text };
+    chrome.storage.local.data['player:abc'] = { name: '수원', text };
     await update();
     assert.ok(button('내 설정 보기'));
     assert.equal(button('수원 소개 보기'), undefined);
@@ -670,7 +672,7 @@ test('이전에 자동 등록한 내 이름은 프로필을 연결하거나 수�
 test('작품 공개 소개에 있는 동명이인은 내 프로필과 구별한다', async () => {
   const { key, search, chrome, update, button, root, input } = await mounted();
   chrome.storage.local.data['profile:테스트'] = [{ plot:'x', cards:[{name:'수원',text:'축구부'}] }];
-  chrome.storage.session.data['player:abc'] = { name: '수원', text: '사진부' };
+  chrome.storage.local.data['player:abc'] = { name: '수원', text: '사진부' };
   await update();
   lookup(key);
   assert.ok(button('내 설정 보기'));
@@ -1513,7 +1515,6 @@ test('삭제와 등록을 직렬화하고 삭제 직전 뷰의 재시도를 차�
 });
 test('설정 변경 전후의 저장 요청이 프로필 해제와 재활성화 사이에 남지 않는다',async()=>{
   for (const [name,message] of [
-    ['playerSync',{type:'player',room:'abc',player:{name:'나래',text:'설명'}}],
     ['profiles',{type:'profile',plot:'x',title:'테스트',cards:[{name:'유리'}]}],
   ]) {
     const {call,chrome}=browser();
@@ -1564,7 +1565,7 @@ test('설정 읽기가 한 번 실패하면 추가 입력 없이 복구한다', 
 });
 test('등록 확인 전 실패는 재시도하고 도감 종료 후에는 멈춘다', async () => {
   let name='호수', calls=[];
-  const ZW={speakers:()=>[name]};
+  const ZW={speakerRows:()=>[{name,node:{}}]};
   const {watchRoster}=load(vm.createContext({document:{body:{}},MutationObserver:class{observe(){}},setTimeout,clearTimeout}),'content/roster',{'content/editor':ZW});
   const roster=watchRoster({cards:[],remember:async names=>{
     calls.push(names.join());
@@ -1617,13 +1618,13 @@ test('세션 종료 후 작품 버튼이 늦게 나타나도 확인했던 방의
   await call({type:'context'});
   await call({...profile, cards:[{name:'봄', text:''}]}, outer);
   await call({type:'player', room:room.room, player:{name:'나',text:'개인 설정'}}, outer);
-  assert.doesNotMatch(JSON.stringify(chrome.storage.local.data), /개인 설정/);
+  assert.equal(chrome.storage.local.data["player:abc"].text,"개인 설정");
   await chrome.storage.session.clear();
   delete room.plot;
   room.title = '';
   const restored = await call({type:'context'});
   assert.equal(restored.cards[0].text, '사진부');
-  assert.equal(restored.player, null);
+  assert.equal(restored.player.text, "개인 설정");
   room.plot = 'other';
   assert.equal((await call({type:'context'})).cards.length, 0);
   delete room.plot;
@@ -1656,4 +1657,25 @@ test('이전 버전에서 띄어쓰기를 꺼 두었어도 Tab으로 한 칸만 
     key('Tab');
     assert.equal(input.value, draft);
   }
+});
+
+test('프로필을 열지 않아도 내 발화의 뒤쪽 아바타에서 이름을 연결한다',async()=>{
+  const {change,button,chrome}=await mounted();
+  const avatar = {alt:'하늘',closest:()=>({previousElementSibling:{innerText:'하늘\n안녕'}})};
+  await change([avatar]);
+  button('등장인물 목록').click();
+  assert.ok(button('내 설정 보기'));
+  assert.equal(button('하늘 소개 보기'),undefined);
+  assert.doesNotMatch(JSON.stringify(chrome.storage.local.data),/하늘|안녕/);
+});
+test('저장을 끄면 기기에서 프로필을 지우고 세션 안에서만 자동 연결한다',async()=>{
+  const {call,chrome}=browser();
+  const msg={type:'player',room:'abc',player:{name:'나래',text:'연극부'}};
+  await call(msg,outer);
+  await call({type:'setSync',name:'profiles',value:false},popup);
+  assert.equal(chrome.storage.local.data['player:abc'],undefined);
+  await call(msg,outer);
+  assert.equal((await call({type:'context'})).player.text,'연극부');
+  await chrome.storage.session.clear();
+  assert.equal((await call({type:'context'})).player,null);
 });

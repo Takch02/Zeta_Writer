@@ -9,7 +9,6 @@ import { sendToWorker } from '../messaging';
     advance: true,
     hover: true,
     profiles: true,
-    playerSync: true,
   });
   for (const [name, value] of Object.entries(values)) {
     const input = document.getElementById(name);
@@ -19,7 +18,7 @@ import { sendToWorker } from '../messaging';
       const checked = input.checked;
       input.disabled = true;
       try {
-        if (name === 'profiles' || name === 'playerSync') {
+        if (name === 'profiles') {
           const ok = await sendToWorker({ type: 'setSync', name, value: checked });
           if (ok !== true) throw new Error();
         } else await chrome.storage.local.set({ [name]: checked });

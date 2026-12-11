@@ -1,4 +1,4 @@
-import type { WriterOptions, Edit, Card } from '../types';
+import type { Edit, Card } from '../types';
 import { canStartLookup, isLookupKey, keyAction } from '../core/writing';
 import {
   bulletItems,
@@ -15,7 +15,6 @@ interface PanelOptions {
   tip: HTMLElement;
   input: HTMLTextAreaElement;
   roster: ReturnType<typeof watchRoster>;
-  options: WriterOptions;
   redraw: () => void;
   returnToChat: (wait?: boolean) => void;
   cancelReturn: () => void;
@@ -58,7 +57,6 @@ function createCharacterPanel({
   tip,
   input,
   roster,
-  options,
   redraw,
   returnToChat,
   cancelReturn,
@@ -219,7 +217,7 @@ function createCharacterPanel({
     const { rows, search } = menu;
     const items = roster.cards();
     const q = search.value.trim().toLowerCase();
-    const player = options.player;
+    const player = roster.player();
     const selfQuery = player && (q === '나' || q === '내');
     const byName: Card[] = [];
     const byText: Card[] = [];

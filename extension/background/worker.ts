@@ -3,7 +3,7 @@ import type { WorkerMessage, Room, Card, Player, RoomContext } from '../types';
 
 type ProfileEntry = { plot: string; cards: Card[] };
 function isProfileKey(key: string) {
-  return key.startsWith('profile:') || key.startsWith('roomPlot:');
+  return key.startsWith('profile:') || key.startsWith('roomPlot:') || key.startsWith('player:');
 }
 
 // Relay only between isolated extension scripts in the same tab.
@@ -26,16 +26,11 @@ async function route(
       return true;
     }
     const { name, value } = message;
-    if (!['profiles', 'playerSync'].includes(name) || typeof value !== 'boolean') return false;
-    await local.set({ [name]: value });
+    if (name !== 'profiles' || typeof value !== 'boolean') return false;
+    await local.set({ profiles: value });
     if (!value) {
-      if (name === 'profiles') {
-        await local.remove(Object.keys(await local.get(null)).filter(isProfileKey));
-        // Also discard records from earlier session-only versions.
-        await session.remove(Object.keys(await session.get(null)).filter(isProfileKey));
-      } else {
-        await session.remove(Object.keys(await session.get(null)).filter((k) => k.startsWith('player:')));
-      }
+      await local.remove(Object.keys(await local.get(null)).filter(isProfileKey));
+      await session.remove(Object.keys(await session.get(null)).filter(isProfileKey));
     }
     return true;
   }
@@ -43,8 +38,8 @@ async function route(
   if (tab == null) return;
   const outer = sender.frameId === 0 && sender.origin === 'https://zeta-ai.io';
   if (outer && message.type === 'player') {
-    const { enabled, playerSync } = await settings({ enabled: true, playerSync: true });
-    if (!enabled || !playerSync) return false;
+    const { enabled, profiles } = await settings({ enabled: true, profiles: true });
+    if (!enabled) return false;
     const current: Room | undefined = await chrome.tabs.sendMessage(
       tab,
       { type: 'readRoom' },
@@ -61,12 +56,13 @@ async function route(
     )
       return false;
     const key = 'player:' + current.room;
-    const stored = await sessionValue<Player>(key);
+    const area = profiles ? chrome.storage.local : chrome.storage.session;
+    const stored = profiles ? await localValue<Player>(key) : await sessionValue<Player>(key);
     const name = player.name.trim();
     // The chat menu only gives a name. Do not erase a verified bio with that partial record.
     const text = player.partial && stored?.name === name ? stored.text : player.text.slice(0, 1000);
     if (stored?.name !== name || stored?.text !== text) {
-      await chrome.storage.session.set({ [key]: { name, text } });
+      await area.set({ [key]: { name, text } });
       await chrome.tabs.sendMessage(tab, { type: 'refreshWriter' }).catch(() => {});
     }
     return true;
@@ -121,15 +117,14 @@ async function route(
     return true;
   }
   const seen = (await sessionValue<string[]>(castKey)) || [];
-  const { profiles, playerSync, enabled, rosterReset } = await settings({
+  const { profiles, enabled, rosterReset } = await settings({
     profiles: true,
     rosterReset: 0,
-    playerSync: true,
     enabled: true,
   });
   const playerKey = 'player:' + room.room;
   const player: Player | undefined =
-    enabled && playerSync ? await sessionValue<Player>(playerKey) : undefined;
+    !enabled ? undefined : profiles ? await localValue<Player>(playerKey) : await sessionValue<Player>(playerKey);
   // A room ID is not a plot ID. Never infer plot identity from a title.
   const linkKey = 'roomPlot:' + room.room;
   const link = enabled && profiles

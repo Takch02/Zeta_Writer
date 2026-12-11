@@ -40,7 +40,7 @@ export interface WriterOptions {
 }
 export type WorkerMessage =
   | { type: 'clearRecords' }
-  | { type: 'setSync'; name: 'profiles' | 'playerSync'; value: boolean }
+  | { type: 'setSync'; name: 'profiles'; value: boolean }
   | { type: 'player'; room: string; player: Player }
   | { type: 'profile'; plot: string; title: string; cards: Card[]; fromRoom?: string }
   | { type: 'roomChanged' }

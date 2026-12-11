@@ -196,11 +196,11 @@ import { mount } from '../ui/view';
       inspect(true);
       return;
     }
-    if (area === 'local' && (changes.playerSync || changes.profiles)) instance?.close();
+    if (area === 'local' && changes.profiles) instance?.close();
     if (
       area === 'local' &&
       Object.keys(changes).some(
-        (k) => k in defaults || k === 'profiles' || k === 'playerSync' || k === 'profileRevision',
+        (k) => k in defaults || k === 'profiles' || k === 'profileRevision',
       )
     )
       inspect(true);
