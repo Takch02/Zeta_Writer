@@ -458,7 +458,7 @@ footer {
 <main>
   <section class="hero">
     <div class="copy">
-      <small class="tag"><i></i> CHROME EXTENSION　/　v1.6.9</small>
+      <small class="tag"><i></i> CHROME EXTENSION　/　v1.6.10</small>
       <h1>하고 싶은 말에<br><em>표정</em>을 더해요.</h1>
       <p>대사 사이에 지문을 넣고, 낯선 이름은 그 자리에서 확인하세요. 제타 웹에서 쓰는 작은 채팅 도구예요.</p>
       <div class="guide"><div class="caption">직접 해보기 <small id="step">0 / 3</small></div>
@@ -1159,10 +1159,13 @@ footer {
 					seen.add(name);
 					pending.delete(name);
 				}
+				if (options.player) fresh.delete(options.player.name);
 				for (const card of options.cards) fresh.delete(card.name);
 			},
 			cards() {
-				return combine(options.cards, seen);
+				const cards = combine(options.cards, seen);
+				const self = options.player?.name;
+				return self ? cards.filter((card) => card.name !== self || card.source === "공개 소개") : cards;
 			},
 			stop() {
 				stopped = true;
@@ -1554,7 +1557,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 				const basics = preview.hint;
 				if (basics && basics !== preview.excerpt) label.append(el("em", "basics", basics));
 				if (item.self) label.append(el("em", "", item.source));
-				if (preview.label !== "원문" || !item.self && !basics) label.append(el("em", "cue", preview.label));
+				if (item.self ? !["공개 소개", "원문"].includes(preview.label) : preview.label !== "원문" || !basics) label.append(el("em", "cue", preview.label));
 				copy.append(label);
 				if (preview.excerpt) copy.append(el("span", "excerpt", preview.excerpt));
 				button.append(el("span", "avatar", Array.from(item.name)[0]), copy, icon("right"));

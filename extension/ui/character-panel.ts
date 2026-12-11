@@ -294,7 +294,7 @@ function createCharacterPanel({
       const basics = preview.hint;
       if (basics && basics !== preview.excerpt) label.append(el('em', 'basics', basics));
       if (item.self) label.append(el('em', '', item.source));
-      if (preview.label !== '원문' || (!item.self && !basics))
+      if (item.self ? !['공개 소개', '원문'].includes(preview.label) : preview.label !== '원문' || !basics)
         label.append(el('em', 'cue', preview.label));
       copy.append(label);
       if (preview.excerpt) copy.append(el('span', 'excerpt', preview.excerpt));

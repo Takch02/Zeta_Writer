@@ -650,8 +650,26 @@ test('내 프로필 읽기 해제 및 외부 프레임의 임의 프로필 변�
   assert.equal(await call(message, outer), false);
   assert.deepEqual(chrome.storage.session.data, {});
 });
-test('나와 동명이인인 캐릭터를 구별하고 나로 검색해 내 설정 열기', async () => {
+test('이전에 자동 등록한 내 이름은 프로필을 연결하거나 수정해도 한 번만 표시한다', async () => {
+  const { chrome, update, button, root, search } = await mounted();
+  button('등장인물 목록').click();
+  assert.ok(button('수원 소개 보기'));
+  for (const text of ['사진부', '방송부']) {
+    chrome.storage.session.data['player:abc'] = { name: '수원', text };
+    await update();
+    assert.ok(button('내 설정 보기'));
+    assert.equal(button('수원 소개 보기'), undefined);
+    assert.equal(root().querySelector('.count').textContent, '1');
+    assert.equal(root().querySelectorAll('.row').length, 2);
+  }
+  search('수원');
+  assert.equal(root().querySelectorAll('.row').length, 1);
+  button('내 설정 보기').click();
+  assert.equal(root().querySelector('.description').textContent, '방송부');
+});
+test('작품 공개 소개에 있는 동명이인은 내 프로필과 구별한다', async () => {
   const { key, search, chrome, update, button, root, input } = await mounted();
+  chrome.storage.local.data['profile:테스트'] = [{ plot:'x', cards:[{name:'수원',text:'축구부'}] }];
   chrome.storage.session.data['player:abc'] = { name: '수원', text: '사진부' };
   await update();
   lookup(key);

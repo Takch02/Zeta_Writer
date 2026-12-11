@@ -154,7 +154,10 @@ import { mount } from '../ui/view';
       },
     };
     if (instance?.host.isConnected && instance.input === input && roomId === ctx.room) {
-      if (JSON.stringify(instance.options.cards) !== JSON.stringify(next.cards))
+      if (
+        JSON.stringify(instance.options.cards) !== JSON.stringify(next.cards) ||
+        JSON.stringify(instance.options.player) !== JSON.stringify(next.player)
+      )
         instance.closeReader?.();
       Object.assign(instance.options, next);
       instance.theme();

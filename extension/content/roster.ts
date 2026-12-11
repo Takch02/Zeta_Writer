@@ -103,10 +103,15 @@ function watchRoster(options: WriterOptions, changed: () => void) {
         seen.add(name);
         pending.delete(name);
       }
+      if (options.player) fresh.delete(options.player.name);
       for (const card of options.cards) fresh.delete(card.name);
     },
     cards() {
-      return combine(options.cards, seen);
+      // A speaker may have been seen before the player profile was connected.
+      // Keep the session history intact when switching profiles.
+      const cards = combine(options.cards, seen);
+      const self = options.player?.name;
+      return self ? cards.filter((card) => card.name !== self || card.source === '공개 소개') : cards;
     },
     stop() {
       stopped = true;
