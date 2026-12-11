@@ -10,7 +10,7 @@ const ctx = vm.createContext({
   location: { hostname: 'fixture', pathname: '/ko/rooms/abc-def' },
   document: { querySelector: () => ({ textContent: ' 여름 ' }) },
 });
-for (const name of ['core.js', 'profile.js', 'editor.js']) vm.runInContext(read(name), ctx);
+for (const name of ['core/writing.js', 'core/characters.js', 'content/profile.js', 'content/editor.js']) vm.runInContext(read(name), ctx);
 const { ZW: w, ZWProfile: p } = ctx;
 const plain = (x) => JSON.parse(JSON.stringify(x));
 function change(value, edit) {
@@ -280,7 +280,7 @@ test('연속 지문의 경계와 빈 지문 구별', () => {
   assert.equal(w.isEmptyPair('**', 1, 1), true);
   assert.equal(w.isEmptyPair('**', 1, 2), false);
 });
-vm.runInContext(read('player.js'), ctx);
+vm.runInContext(read('content/player.js'), ctx);
 const { activeProfile, confirmedProfile } = ctx.ZWPlayer;
 function card(text, disabled = false) {
   return {

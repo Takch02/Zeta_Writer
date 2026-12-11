@@ -544,7 +544,13 @@ footer {
   function currentSpan(value, cursor) {
     return pairs(value).spans.find(([a, b]) => a < cursor && cursor <= b);
   }
-  // Return a minimal replacement. null means the operation would split existing markup.
+  /**
+   * Offsets use the textarea's UTF-16 indices. A move changes only the caret.
+   * @typedef {{start: number, end?: number}} Caret
+   * @typedef {Caret & {from: number, to: number, text: string, autoGap?: number}} Replacement
+   * @typedef {Caret | Replacement} Edit
+   */
+  /** @returns {Edit | null} null when the selection splits existing markup. */
   function toggle(value, start, end = start) {
     const { spans, open } = pairs(value);
     const inside = currentSpan(value, start);
@@ -571,6 +577,7 @@ footer {
     return { from: start, to: start, text: '**', start: start + 1 };
   }
   // Tab inserts both marks before typing. Enter remains entirely under the site's control.
+  /** @returns {Edit | null} */
   function actionEdit(value, start, end, spacing, autoGap = -1, limit = -1) {
     const edit = toggle(value, start, end);
     if (!edit || start !== end) return edit;
@@ -621,6 +628,31 @@ footer {
     if (pos < value.length) parts.push({ text: value.slice(pos) });
     return parts;
   }
+  function keyAction(event, menu, tabEnabled) {
+    if (
+      event.isComposing ||
+      event.keyCode === 229 ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    )
+      return;
+    if (menu)
+      return ['Escape', 'ArrowUp', 'ArrowDown', 'Enter'].includes(event.key) ? event.key : undefined;
+    if (event.key === 'Tab' && tabEnabled) return 'toggle';
+  }
+  // Shared by Chrome content scripts and the standalone demo in script order.
+  globalThis.ZW = {
+    pairs, currentSpan, toggle, actionEdit, isEmptyPair, splitDialogue,
+    canStartLookup, isLookupKey, keyAction,
+  };
+})();
+
+</script>
+<script>
+// Character descriptions, matching and excerpts. No DOM or storage calls.
+(() => {
   // Keep the public text for the reader. Normalization below is for display only.
   function publicIntro(source) {
     return source.split(/\r?\n/)
@@ -955,45 +987,14 @@ footer {
     for (const card of profile) cards.set(card.name, { ...card, source: '공개 소개' });
     return [...cards.values()];
   }
-  function keyAction(event, menu, tabEnabled) {
-    if (
-      event.isComposing ||
-      event.keyCode === 229 ||
-      event.altKey ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey
-    )
-      return;
-    if (menu)
-      return ['Escape', 'ArrowUp', 'ArrowDown', 'Enter'].includes(event.key) ? event.key : undefined;
-    if (event.key === 'Tab' && tabEnabled) return 'toggle';
-  }
-  globalThis.ZW = {
-    pairs,
-    currentSpan,
-    toggle,
-    actionEdit,
-    isEmptyPair,
-    canStartLookup,
-    isLookupKey,
-    splitDialogue,
-    publicIntro,
-    basicInfo,
-    withHeadings,
-    sections,
-    bulletItems,
-    matchExcerpt,
-    overview,
-    quickView,
-    readerSections,
-    directMatch,
-    combine,
-    keyAction,
-  };
+  Object.assign(ZW, {
+    publicIntro, basicInfo, withHeadings, sections, bulletItems, matchExcerpt,
+    overview, quickView, readerSections, directMatch, combine,
+  });
 })();
 
-</script><script>
+</script>
+<script>
 (() => {
   function findInput(doc = document) {
     const inputs = [...doc.querySelectorAll('textarea')].filter(
@@ -1125,7 +1126,8 @@ footer {
   Object.assign(ZW, { findInput, speakers, speakerRows, anchor, advanceButton, applyEdit });
 })();
 
-</script><script>
+</script>
+<script>
 // Discover names in the current chat. A quotation is read on demand, never sent to storage.
 (() => {
   function recentLines(names, doc = document) {
@@ -1240,7 +1242,8 @@ footer {
   Object.assign(ZW, { watchRoster, recentLines, detail });
 })();
 
-</script><script>
+</script>
+<script>
 (() => {
   ZW.styles = `
   :host {all:initial;display:block;flex:0 0 auto;width:100%;box-sizing:border-box;position:relative;
@@ -1364,7 +1367,8 @@ footer {
   `;
 })();
 
-</script><script>
+</script>
+<script>
 (() => {
   const paths = {
     asterisk: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9',
@@ -1380,20 +1384,6 @@ footer {
     if (text) e.textContent = text;
     return e;
   }
-  // Recreate only text and whole-line formatting, never page HTML.
-  function originalText(item) {
-    if (!item.layout) return el('div', 'original', item.text);
-    const original = el('div', 'original');
-    const bold = new Set(item.layout.bold);
-    const list = new Set(item.layout.list);
-    item.text.split('\n').forEach((line, index) => {
-      if (index) original.append('\n');
-      const row = el(bold.has(index) ? 'strong' : 'span', list.has(index) ? 'source-bullet' : '', line);
-      original.append(row);
-    });
-    return original;
-  }
-
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -1422,132 +1412,35 @@ footer {
     b.addEventListener('click', fn);
     return b;
   }
-  function mount(input, options) {
-    const host = document.createElement('zeta-writer');
-    const root = host.attachShadow({ mode: 'open' });
-    const controller = new AbortController();
-    const on = (node, type, fn, capture = false) =>
-      node.addEventListener(type, fn, { signal: controller.signal, capture });
-    const style = el('style', '', ZW.styles);
-    const bar = el('div', 'bar'),
-      panel = el('div', 'panel'),
-      tip = el('div', 'tip'),
-      toast = el('div', 'toast');
-    tip.setAttribute('role', 'tooltip');
-    panel.setAttribute('role', 'region');
-    toast.setAttribute('role', 'status');
-    bar.setAttribute('role', 'group');
-    bar.setAttribute('aria-label', 'Zeta Writer 채팅 도구');
-    panel.hidden = tip.hidden = toast.hidden = true;
-    root.append(style, panel, tip, toast, bar);
-    const anchor = ZW.anchor(input);
-    if (anchor) anchor.before(host);
-    else {
-      host.style.cssText = 'position:fixed;z-index:10000';
-      document.body.append(host);
-      function reposition() {
-        const rect = input.parentElement.getBoundingClientRect();
-        host.style.left = Math.max(0, rect.left) + 'px';
-        host.style.width = rect.width + 'px';
-        host.style.bottom = innerHeight - rect.top + 3 + 'px';
-      }
-      reposition();
-      const size = new ResizeObserver(reposition);
-      size.observe(input);
-      controller.signal.addEventListener('abort', () => size.disconnect());
-      on(window, 'resize', reposition);
-    }
-    function theme() {
-      let node = input;
-      while (node) {
-        const bg = getComputedStyle(node).backgroundColor;
-        if (!/rgba\(.*, 0\)$/.test(bg)) {
-          const [r, g, b] = bg.match(/\d+/g)?.map(Number) || [];
-          host.toggleAttribute('data-light', r * 0.3 + g * 0.59 + b * 0.11 > 150);
-          return;
-        }
-        node = node.parentElement;
-      }
-    }
-    theme();
-    let menu = null,
-      composing = false,
-      locked = false,
-      folded = false,
-      timer;
-    const mark = btn('지문 넣기 또는 나가기', 'mark', () => toggle());
-    const format = el('span', 'mark-label');
-    format.append(icon('asterisk'), '지문', icon('asterisk'));
-    const key = el('kbd', '', 'Tab');
-    mark.append(format, key);
-    const at = btn('등장인물 목록', '', () => openList(), null, '인물');
-    const count = el('span', 'count');
-    const searchKey = el('kbd', '', '/');
-    let lastAdvance = 0;
-    at.prepend(searchKey);
-    at.append(count);
-    const state = el('span', 'state');
-    // Informational only. Keep the native ▶ as the only clickable action.
-    const advanceHint = el('span', 'advance-hint');
-    const advanceLabel = el('span', 'advance-label', '내 대사 없이 진행');
-    const advanceKeys = el('span', 'advance-keys');
-    advanceKeys.append(el('kbd', '', 'Ctrl'), el('span', '', '+'), el('kbd', '', 'Enter'));
-    advanceHint.append(advanceLabel, advanceKeys);
-    advanceHint.title = '입력창이 비었을 때 Ctrl과 Enter를 함께 누르면 다음 장면으로 넘어가요. Mac에서는 Control 키를 써요.';
-    let autoGap = -1;
-    const roster = ZW.watchRoster(options, refresh);
-    const fold = btn(
-      '도구 접기',
-      '',
-      () => {
-        folded = !folded;
-        close();
-        fold.replaceChildren(icon(folded ? 'up' : 'fold'));
-        fold.title = folded ? '도구 펼치기' : '도구 접기';
-        fold.setAttribute('aria-label', fold.title);
-        redraw();
-      },
-      'fold',
-    );
-    bar.append(mark, at, state, advanceHint, fold);
-    function notify(message) {
-      toast.textContent = message;
-      toast.hidden = false;
-      clearTimeout(timer);
-      timer = setTimeout(() => (toast.hidden = true), 2400);
-    }
-    function redraw() {
-      const value = input.value;
-      const pos = input.selectionStart;
-      const span = ZW.currentSpan(value, pos);
-      const inside = !!span;
-      const selected = pos !== input.selectionEnd;
-      mark.title = selected ? '선택한 부분에 지문 넣기 또는 빼기' : '지문 넣기 또는 나가기';
-      mark.classList.toggle('active', inside);
-      mark.setAttribute('aria-pressed', String(inside));
-      key.hidden = !options.tab;
-      mark.hidden = at.hidden = state.hidden = folded;
-      fold.classList.toggle('end', true);
-      at.classList.toggle('active', !!menu);
-      const ready =
-        span && span[1] === pos && pos === value.length - 1 && value.slice(span[0] + 1, pos).trim();
-      state.hidden = folded || !!menu || !inside || selected;
-      state.textContent = ready
-        ? options.tab
-          ? 'Enter 전송 · Tab 대사'
-          : 'Enter 전송'
-        : '지문 입력 중';
-      advanceHint.hidden = !options.advance || !!value || !!menu || folded;
-      searchKey.hidden = !options.shortcuts;
-      count.textContent = String(cards().length);
-      count.classList.toggle('fresh', roster.hasNew());
-    }
+  ZW.elements = { el, icon, btn };
+})();
+
+</script>
+<script>
+// Keep the search field, reading position and selected card local to one panel.
+(() => {
+  const { el, icon, btn } = ZW.elements;
+  // Recreate only text and whole-line formatting, never page HTML.
+  function originalText(item) {
+    if (!item.layout) return el('div', 'original', item.text);
+    const original = el('div', 'original');
+    const bold = new Set(item.layout.bold);
+    const list = new Set(item.layout.list);
+    item.text.split('\n').forEach((line, index) => {
+      if (index) original.append('\n');
+      const row = el(bold.has(index) ? 'strong' : 'span', list.has(index) ? 'source-bullet' : '', line);
+      original.append(row);
+    });
+    return original;
+  }
+
+  function createCharacterPanel({
+    panel, tip, input, roster, options, redraw, returnToChat, cancelReturn, write,
+  }) {
+    let menu = null;
     function refresh() {
-      roster.merge(options.seen);
-      if (menu && !menu.reading) {
-        const selected = menu.matches[menu.index];
-        renderRows(selected, menu.rows.scrollTop);
-      } else redraw();
+      if (!menu || menu.reading) return redraw();
+      renderRows(menu.matches[menu.index], menu.rows.scrollTop);
     }
     function close() {
       const search = menu?.search;
@@ -1560,68 +1453,6 @@ footer {
       redraw();
     }
 
-    let pendingReturn;
-    function cancelReturn() {
-      if (!pendingReturn) return;
-      clearTimeout(pendingReturn.timer);
-      pendingReturn = null;
-    }
-    function focusChat() {
-      if (!pendingReturn) return;
-      const { start, end, direction, waitForKeyUp } = pendingReturn;
-      if (!waitForKeyUp) cancelReturn();
-      if (menu || !input.isConnected || input.disabled || input.readOnly) return;
-      // A new click, tab change or a different editor takes precedence.
-      const active = document.activeElement;
-      if (active && active !== document.body && active !== input && active !== host) return;
-      if (active !== input) {
-        input.focus({ preventScroll: true });
-        if (document.activeElement === input && !composing)
-          input.setSelectionRange(start, end, direction);
-      }
-      if (document.activeElement === input) options.expectResume?.(true);
-    }
-    function returnToChat(waitForKeyUp = false) {
-      const defer = !menu.reading;
-      cancelReturn();
-      const position = {
-        start: input.selectionStart, end: input.selectionEnd,
-        direction: input.selectionDirection, waitForKeyUp,
-      };
-      close();
-      pendingReturn = position;
-      // Let the search field's final composition/input events finish first.
-      // Do not edit the draft or discard the next character the user types.
-      if (defer) position.timer = setTimeout(focusChat, 0);
-      else focusChat();
-    }
-    function write(edit) {
-      close();
-      locked = true;
-      try {
-        const error = ZW.applyEdit(input, edit);
-        if (error) notify(error);
-        return !error;
-      } finally {
-        locked = false;
-        redraw();
-      }
-    }
-    function toggle() {
-      if (composing) return;
-      const edit = ZW.actionEdit(
-        input.value,
-        input.selectionStart,
-        input.selectionEnd,
-        options.spacing !== false,
-        autoGap,
-        input.maxLength,
-      );
-      if (write(edit)) autoGap = edit?.autoGap ?? -1;
-    }
-    function cards() {
-      return roster.cards();
-    }
     function header(title) {
       const h = el('div', 'head');
       h.append(
@@ -1762,7 +1593,7 @@ footer {
     }
     function renderRows(selected, scroll) {
       const { rows, search } = menu;
-      const items = cards();
+      const items = roster.cards();
       const q = search.value.trim().toLowerCase();
       const player = options.player;
       const selfQuery = player && (q === '나' || q === '내');
@@ -1868,6 +1699,207 @@ footer {
         highlight();
       }
     }
+
+    return {
+      get isOpen() { return !!menu; },
+      get reading() { return !!menu?.reading; },
+      open: openList, close, refresh, navigate,
+    };
+  }
+  ZW.createCharacterPanel = createCharacterPanel;
+})();
+
+</script>
+<script>
+// Connect the chat input, toolbar and character panel for a single composer.
+(() => {
+  const { el, icon, btn } = ZW.elements;
+  function mount(input, options) {
+    const host = document.createElement('zeta-writer');
+    const root = host.attachShadow({ mode: 'open' });
+    const controller = new AbortController();
+    const on = (node, type, fn, capture = false) =>
+      node.addEventListener(type, fn, { signal: controller.signal, capture });
+    const style = el('style', '', ZW.styles);
+    const bar = el('div', 'bar'),
+      panel = el('div', 'panel'),
+      tip = el('div', 'tip'),
+      toast = el('div', 'toast');
+    tip.setAttribute('role', 'tooltip');
+    panel.setAttribute('role', 'region');
+    toast.setAttribute('role', 'status');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Zeta Writer 채팅 도구');
+    panel.hidden = tip.hidden = toast.hidden = true;
+    root.append(style, panel, tip, toast, bar);
+    const anchor = ZW.anchor(input);
+    if (anchor) anchor.before(host);
+    else {
+      host.style.cssText = 'position:fixed;z-index:10000';
+      document.body.append(host);
+      function reposition() {
+        const rect = input.parentElement.getBoundingClientRect();
+        host.style.left = Math.max(0, rect.left) + 'px';
+        host.style.width = rect.width + 'px';
+        host.style.bottom = innerHeight - rect.top + 3 + 'px';
+      }
+      reposition();
+      const size = new ResizeObserver(reposition);
+      size.observe(input);
+      controller.signal.addEventListener('abort', () => size.disconnect());
+      on(window, 'resize', reposition);
+    }
+    function theme() {
+      let node = input;
+      while (node) {
+        const bg = getComputedStyle(node).backgroundColor;
+        if (!/rgba\(.*, 0\)$/.test(bg)) {
+          const [r, g, b] = bg.match(/\d+/g)?.map(Number) || [];
+          host.toggleAttribute('data-light', r * 0.3 + g * 0.59 + b * 0.11 > 150);
+          return;
+        }
+        node = node.parentElement;
+      }
+    }
+    theme();
+    let composing = false,
+      locked = false,
+      folded = false,
+      timer;
+    const mark = btn('지문 넣기 또는 나가기', 'mark', () => toggle());
+    const format = el('span', 'mark-label');
+    format.append(icon('asterisk'), '지문', icon('asterisk'));
+    const key = el('kbd', '', 'Tab');
+    mark.append(format, key);
+    const at = btn('등장인물 목록', '', () => reader.open(), null, '인물');
+    const count = el('span', 'count');
+    const searchKey = el('kbd', '', '/');
+    let lastAdvance = 0;
+    at.prepend(searchKey);
+    at.append(count);
+    const state = el('span', 'state');
+    // Informational only. Keep the native ▶ as the only clickable action.
+    const advanceHint = el('span', 'advance-hint');
+    const advanceLabel = el('span', 'advance-label', '내 대사 없이 진행');
+    const advanceKeys = el('span', 'advance-keys');
+    advanceKeys.append(el('kbd', '', 'Ctrl'), el('span', '', '+'), el('kbd', '', 'Enter'));
+    advanceHint.append(advanceLabel, advanceKeys);
+    advanceHint.title = '입력창이 비었을 때 Ctrl과 Enter를 함께 누르면 다음 장면으로 넘어가요. Mac에서는 Control 키를 써요.';
+    let autoGap = -1;
+    const roster = ZW.watchRoster(options, refresh);
+    const reader = ZW.createCharacterPanel({
+      panel, tip, input, roster, options, redraw, returnToChat, cancelReturn, write,
+    });
+    const fold = btn(
+      '도구 접기',
+      '',
+      () => {
+        folded = !folded;
+        reader.close();
+        fold.replaceChildren(icon(folded ? 'up' : 'fold'));
+        fold.title = folded ? '도구 펼치기' : '도구 접기';
+        fold.setAttribute('aria-label', fold.title);
+        redraw();
+      },
+      'fold',
+    );
+    bar.append(mark, at, state, advanceHint, fold);
+    function notify(message) {
+      toast.textContent = message;
+      toast.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => (toast.hidden = true), 2400);
+    }
+    function redraw() {
+      const value = input.value;
+      const pos = input.selectionStart;
+      const span = ZW.currentSpan(value, pos);
+      const inside = !!span;
+      const selected = pos !== input.selectionEnd;
+      mark.title = selected ? '선택한 부분에 지문 넣기 또는 빼기' : '지문 넣기 또는 나가기';
+      mark.classList.toggle('active', inside);
+      mark.setAttribute('aria-pressed', String(inside));
+      key.hidden = !options.tab;
+      mark.hidden = at.hidden = state.hidden = folded;
+      fold.classList.toggle('end', true);
+      at.classList.toggle('active', reader.isOpen);
+      const ready =
+        span && span[1] === pos && pos === value.length - 1 && value.slice(span[0] + 1, pos).trim();
+      state.hidden = folded || reader.isOpen || !inside || selected;
+      state.textContent = ready
+        ? options.tab
+          ? 'Enter 전송 · Tab 대사'
+          : 'Enter 전송'
+        : '지문 입력 중';
+      advanceHint.hidden = !options.advance || !!value || reader.isOpen || folded;
+      searchKey.hidden = !options.shortcuts;
+      count.textContent = String(roster.cards().length);
+      count.classList.toggle('fresh', roster.hasNew());
+    }
+    function refresh() {
+      roster.merge(options.seen);
+      reader.refresh();
+    }
+
+    let pendingReturn;
+    function cancelReturn() {
+      if (!pendingReturn) return;
+      clearTimeout(pendingReturn.timer);
+      pendingReturn = null;
+    }
+    function focusChat() {
+      if (!pendingReturn) return;
+      const { start, end, direction, waitForKeyUp } = pendingReturn;
+      if (!waitForKeyUp) cancelReturn();
+      if (reader.isOpen || !input.isConnected || input.disabled || input.readOnly) return;
+      // A new click, tab change or a different editor takes precedence.
+      const active = document.activeElement;
+      if (active && active !== document.body && active !== input && active !== host) return;
+      if (active !== input) {
+        input.focus({ preventScroll: true });
+        if (document.activeElement === input && !composing)
+          input.setSelectionRange(start, end, direction);
+      }
+      if (document.activeElement === input) options.expectResume?.(true);
+    }
+    function returnToChat(waitForKeyUp = false) {
+      const defer = !reader.reading;
+      cancelReturn();
+      const position = {
+        start: input.selectionStart, end: input.selectionEnd,
+        direction: input.selectionDirection, waitForKeyUp,
+      };
+      reader.close();
+      pendingReturn = position;
+      // Let the search field's final composition/input events finish first.
+      // Do not edit the draft or discard the next character the user types.
+      if (defer) position.timer = setTimeout(focusChat, 0);
+      else focusChat();
+    }
+    function write(edit) {
+      reader.close();
+      locked = true;
+      try {
+        const error = ZW.applyEdit(input, edit);
+        if (error) notify(error);
+        return !error;
+      } finally {
+        locked = false;
+        redraw();
+      }
+    }
+    function toggle() {
+      if (composing) return;
+      const edit = ZW.actionEdit(
+        input.value,
+        input.selectionStart,
+        input.selectionEnd,
+        options.spacing !== false,
+        autoGap,
+        input.maxLength,
+      );
+      if (write(edit)) autoGap = edit?.autoGap ?? -1;
+    }
     function update() {
       if (locked) return;
       if (composing) {
@@ -1875,7 +1907,7 @@ footer {
         return;
       }
       if (autoGap >= 0 && input.value.slice(autoGap, autoGap + 2) !== ' *') autoGap = -1;
-      close();
+      reader.close();
     }
     // Don't let bubbling events from the lookup field reach chat input handlers.
     for (const event of ['keydown', 'beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend'])
@@ -1907,7 +1939,7 @@ footer {
     // site's chat shortcuts, which can blur the newly focused textarea.
     on(window, 'keyup', (e) => {
       if (!isEscape(e)) return;
-      const missedDown = menu && (e.target === host || e.target === input);
+      const missedDown = reader.isOpen && (e.target === host || e.target === input);
       if (!missedDown && !pendingReturn?.waitForKeyUp) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -1920,7 +1952,7 @@ footer {
       document,
       'keydown',
       (e) => {
-        const inReader = menu && (e.target === host || e.target === input);
+        const inReader = reader.isOpen && (e.target === host || e.target === input);
         if (pendingReturn && !isEscape(e)) {
           focusChat();
           cancelReturn();
@@ -1933,11 +1965,11 @@ footer {
         if (inReader && isEscape(e)) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          navigate('Escape');
+          reader.navigate('Escape');
           return;
         }
         if (composing || e.isComposing || e.keyCode === 229) return;
-        if (inReader && menu.reading) {
+        if (inReader && reader.reading) {
           if (e.target === input && e.key === 'Enter') {
             e.preventDefault();
             e.stopImmediatePropagation();
@@ -1946,14 +1978,14 @@ footer {
         }
         if (e.target !== input || e.defaultPrevented) return;
         // Observe a normal send without consuming or replaying the key.
-        if (!menu && e.key === 'Enter' && e.isTrusted && !e.repeat && !e.ctrlKey &&
+        if (!reader.isOpen && e.key === 'Enter' && e.isTrusted && !e.repeat && !e.ctrlKey &&
             !e.altKey && !e.metaKey && !e.shiftKey && input.value.trim() &&
             document.activeElement === input) options.expectResume?.();
         if (options.advance && e.ctrlKey && e.key === 'Enter' &&
             !e.metaKey && !e.altKey && !e.shiftKey) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          if (menu || !e.isTrusted || e.repeat || input.value !== '') return;
+          if (reader.isOpen || !e.isTrusted || e.repeat || input.value !== '') return;
           const button = ZW.advanceButton(input);
           if (!button) return notify('지금은 진행 버튼을 사용할 수 없어요.');
           const now = Date.now();
@@ -1963,20 +1995,20 @@ footer {
           button.click();
           return;
         }
-        if (!menu && options.shortcuts &&
+        if (!reader.isOpen && options.shortcuts &&
             ZW.isLookupKey(e, input.value, input.selectionStart, input.selectionEnd)) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          if (!e.repeat) openList(true);
+          if (!e.repeat) reader.open(true);
           return;
         }
         const cancel =
-          options.tab && !menu && !e.shiftKey && !e.altKey &&
+          options.tab && !reader.isOpen && !e.shiftKey && !e.altKey &&
           !e.ctrlKey &&
           !e.metaKey &&
           e.key === 'Backspace' &&
           ZW.isEmptyPair(input.value, input.selectionStart, input.selectionEnd);
-        const action = cancel ? 'toggle' : ZW.keyAction(e, !!menu, options.tab);
+        const action = cancel ? 'toggle' : ZW.keyAction(e, reader.isOpen, options.tab);
         if (!action) return;
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -1984,7 +2016,7 @@ footer {
           if (!e.repeat || cancel) toggle();
           return;
         }
-        navigate(action);
+        reader.navigate(action);
       },
       true,
     );
@@ -1993,25 +2025,25 @@ footer {
       'pointerdown',
       (e) => {
         cancelReturn();
-        if (e.target !== host && menu) close();
+        if (e.target !== host && reader.isOpen) reader.close();
       },
       true,
     );
     on(document, 'focusin', (e) => {
       if (e.target !== host && e.target !== input) {
         cancelReturn();
-        if (menu) close();
+        if (reader.isOpen) reader.close();
       }
     });
     on(document, 'pointerover', (e) => {
       tip.hidden = true;
-      if (!options.hover || menu || !e.target.closest?.('[aria-label="Chat messages"]')) return;
+      if (!options.hover || reader.isOpen || !e.target.closest?.('[aria-label="Chat messages"]')) return;
       const target = e.target;
       const name =
         target.closest('button')?.querySelector('img[alt]')?.alt ||
         (target.childElementCount === 0 ? target.textContent.trim() : '');
       if (!name || name.length > 60) return;
-      const match = cards().find((x) => x.name === name);
+      const match = roster.cards().find((x) => x.name === name);
       if (!match) return;
       const card = ZW.detail(match);
       const line = el('div', 'line');
@@ -2047,15 +2079,15 @@ footer {
     redraw();
     return {
       host,
-      lookup: (name) => openList(true, name),
+      lookup: (name) => reader.open(true, name),
       refresh,
       input,
       options,
       redraw,
       theme,
-      close,
+      close: reader.close,
       notify,
-      closeReader() { if (menu?.reading) returnToChat(); },
+      closeReader() { if (reader.reading) returnToChat(); },
       destroy() {
         cancelReturn();
         roster.stop();
@@ -2068,7 +2100,8 @@ footer {
   ZW.mount = mount;
 })();
 
-</script><script>
+</script>
+<script>
 (() => {
   const input = document.querySelector('.area textarea');
   const log = document.querySelector('.log');

@@ -47,7 +47,7 @@ function browser() {
     },
   };
   const ctx = vm.createContext({ chrome });
-  run(ctx, 'worker');
+  run(ctx, 'background/worker');
   const call = (msg, sender = frame) => new Promise((resolve) => handler(msg, sender, resolve));
   return { call, chrome, room };
 }
@@ -278,7 +278,9 @@ async function mounted(failSettings = false) {
       runtime: { id: 'writer', sendMessage: call, onMessage: { addListener: (f) => (refresh = f) } },
     },
   });
-  for (const file of ['core', 'editor', 'roster', 'style', 'view', 'mount']) run(context, file);
+  // Exercise the actual injection order, including the outer-page guards.
+  const manifest = require('../extension/manifest.json');
+  for (const file of manifest.content_scripts[0].js) run(context, file.slice(0, -3));
   await tick();
   const type = (value) => {
     input.value = value;
@@ -723,7 +725,7 @@ test('첫 설정에서 선택한 프로필은 창이 닫히고 같은 작품의 
       storage: { local: { get: async (v) => v }, onChanged: { addListener() {} } },
     },
   });
-  run(context, 'player');
+  run(context, 'content/player');
   await tick();
   click();
   observer();
@@ -1485,7 +1487,7 @@ test('정상 버튼이 첫 번째여도 두 번째 진행 후보가 있으면 �
   assert.equal(clicks.send,1);
 });
 
-const popup = {id:'writer',url:'chrome-extension://writer/popup.html'};
+const popup = {id:'writer',url:'chrome-extension://writer/popup/popup.html'};
 test('삭제와 등록을 직렬화하고 삭제 직전 뷰의 재시도를 차단한다',async()=>{
   const {call,chrome}=browser();
   const save={type:'remember',names:['이전'],room:'abc',epoch:0};
@@ -1551,7 +1553,7 @@ test('설정 읽기가 한 번 실패하면 추가 입력 없이 복구한다', 
 test('등록 확인 전 실패는 재시도하고 도감 종료 후에는 멈춘다', async () => {
   let name='호수', calls=[];
   const ZW={speakers:()=>[name]};
-  run(vm.createContext({ZW,document:{body:{}},MutationObserver:class{observe(){}},setTimeout,clearTimeout}), 'roster');
+  run(vm.createContext({ZW,document:{body:{}},MutationObserver:class{observe(){}},setTimeout,clearTimeout}), 'content/roster');
   const roster=ZW.watchRoster({cards:[],remember:async names=>{
     calls.push(names.join());
     return calls.length===2;
@@ -1575,7 +1577,7 @@ function guideDemo() {
   const document={querySelector:s=>nodes[s],querySelectorAll:s=>s==='[data-try]'?[action]:[],createElement:()=>({})};
   const writer={close(){},destroy(){},redraw(){},notify(error){this.error=error;}};
   const ZW={mount:(_,options)=>Object.assign(writer,{options}),applyEdit:()=> '글자 수 초과'};
-  run(vm.createContext({document,innerWidth:960,ZW}),'guide');
+  run(vm.createContext({document,innerWidth:960,ZW}),'guide/guide');
   return {action,writer,nodes,ZW};
 }
 test('체험 마지막 장면에서 진행 안내가 꺼지고 초기화하면 다시 켜진다',()=>{

@@ -15,10 +15,10 @@
   },
   "action": {
     "default_title": "Zeta Writer 사용법과 설정",
-    "default_popup": "popup.html"
+    "default_popup": "popup/popup.html"
   },
   "background": {
-    "service_worker": "worker.js"
+    "service_worker": "background/worker.js"
   },
   "content_scripts": [
     {
@@ -27,14 +27,17 @@
         "https://zeta-ai.io/*"
       ],
       "js": [
-        "core.js",
-        "profile.js",
-        "player.js",
-        "editor.js",
-        "roster.js",
-        "style.js",
-        "view.js",
-        "mount.js"
+        "core/writing.js",
+        "core/characters.js",
+        "content/profile.js",
+        "content/player.js",
+        "content/editor.js",
+        "content/roster.js",
+        "ui/style.js",
+        "ui/elements.js",
+        "ui/character-panel.js",
+        "ui/view.js",
+        "content/mount.js"
       ],
       "all_frames": true
     }

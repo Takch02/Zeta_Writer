@@ -4,7 +4,7 @@ async function route(message, sender) {
   // Popup actions share the same queue as profile/roster writes. Content
   // scripts cannot issue destructive commands on behalf of the popup.
   if (message.type === 'clearRecords' || message.type === 'setSync') {
-    if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html'))
+    if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup/popup.html'))
       return false;
     const { local, session } = chrome.storage;
     if (message.type === 'clearRecords') {
