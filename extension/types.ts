@@ -29,7 +29,6 @@ export interface RoomContext {
 }
 export interface WriterOptions {
   tab: boolean;
-  spacing?: boolean;
   shortcuts: boolean;
   advance: boolean;
   hover: boolean;

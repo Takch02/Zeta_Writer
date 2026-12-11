@@ -11,7 +11,6 @@ import { mount } from '../ui/view';
   const defaults = {
     enabled: true,
     tab: true,
-    spacing: true,
     shortcuts: true,
     advance: true,
     hover: true,

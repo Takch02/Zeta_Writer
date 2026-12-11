@@ -5,7 +5,6 @@ import { sendToWorker } from '../messaging';
   const values = await settings({
     enabled: true,
     tab: true,
-    spacing: true,
     shortcuts: true,
     advance: true,
     hover: true,

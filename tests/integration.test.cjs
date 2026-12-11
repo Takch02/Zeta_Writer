@@ -1626,3 +1626,16 @@ test('공개 소개를 다시 열면 갱신되고 전체 삭제 후에는 방 �
   assert.equal(chrome.storage.local.data['roomPlot:abc'], undefined);
   assert.equal((await call({type:'context'})).cards.length, 0);
 });
+
+test('이전 버전에서 띄어쓰기를 꺼 두었어도 Tab으로 한 칸만 띄운다', async () => {
+  const { input, key, type, chrome, update } = await mounted();
+  chrome.storage.local.data.spacing = false;
+  await update();
+  for (const draft of ['안녕', '안녕 ']) {
+    type(draft);
+    key('Tab');
+    assert.equal(input.value, '안녕 **');
+    key('Tab');
+    assert.equal(input.value, draft);
+  }
+});

@@ -210,7 +210,6 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
       input.value,
       input.selectionStart,
       input.selectionEnd,
-      options.spacing !== false,
       autoGap,
       input.maxLength,
     );

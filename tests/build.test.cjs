@@ -23,6 +23,7 @@ test('팝업과 독립 체험방의 빌드 결과의 모든 로컬 경로가 연
       .map((m) => path.posix.join(path.posix.dirname(entry), m[1]));
     if (entry === popup) {
       assert.ok(!assets.includes(guide));
+      assert.doesNotMatch(html, /id="spacing"/);
       assert.match(html, /<details>[^]*id="clear"[^]*<\/details>/);
     }
     assert.ok(assets.some((file) => file.endsWith('.js')));

@@ -46,7 +46,6 @@ function actionEdit(
   value: string,
   start: number,
   end: number,
-  spacing: boolean,
   autoGap = -1,
   limit = -1,
 ): Edit | null {
@@ -57,7 +56,6 @@ function actionEdit(
     // Cancel only the extra space that was inserted with this pair.
     return { ...edit, from: autoGap, start: autoGap };
   }
-  if (!spacing) return edit;
   const fits = (n: number) => limit < 0 || value.length + n <= limit;
   const atEnd = start === value.length;
   if (atEnd && edit.text === '**' && start && !/\s$/.test(value) && fits(3)) {
