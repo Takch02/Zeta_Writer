@@ -1,7 +1,13 @@
+import type { WriterOptions } from '../types';
+import { settings } from '../storage';
+import { sendToWorker } from '../messaging';
+import { findInput } from './editor';
+import { mount } from '../ui/view';
+
 (() => {
   if (window !== top && location.hostname !== 'frame.pingpong.ai') return;
   let retryDelay = 250,
-    retryTimer;
+    retryTimer: number | undefined;
   const defaults = {
     enabled: true,
     tab: true,
@@ -10,20 +16,19 @@
     advance: true,
     hover: true,
   };
-  let instance = null,
+  let instance: ReturnType<typeof mount> | null = null,
     roomId = '',
-    candidate = null,
-    options = null,
+    candidate: HTMLTextAreaElement | null = null,
     revision = 0,
-    timer;
+    timer: number | undefined;
   // A transient disabled state can destroy the view. Keep only the room and
   // a deadline across remounts, never a draft, a keystroke or a stale element.
-  let resume;
+  let resume: { room: string; until: number; queued?: boolean } | null;
   function cancelResume() {
     resume = null;
   }
   function expectResume(afterLookup = false) {
-    resume = {room: roomId, until: Date.now() + (afterLookup ? 650 : 8000)};
+    resume = { room: roomId, until: Date.now() + (afterLookup ? 650 : 8000) };
     checkAfterBlur();
   }
   function checkAfterBlur() {
@@ -38,29 +43,46 @@
       inspect(true);
     }, 0);
   }
-  function resumeIfIdle(input) {
+  function resumeIfIdle(input: HTMLTextAreaElement) {
     if (!resume) return;
-    if (resume.room !== roomId || Date.now() >= resume.until || document.hidden ||
-        !document.hasFocus()) return cancelResume();
+    if (
+      resume.room !== roomId ||
+      Date.now() >= resume.until ||
+      document.hidden ||
+      !document.hasFocus()
+    )
+      return cancelResume();
     if (document.activeElement === input) return;
-    if (document.activeElement !== document.body ||
-        document.querySelector('dialog[open], [aria-modal="true"], [role="dialog"]:not([aria-hidden="true"])'))
+    if (
+      document.activeElement !== document.body ||
+      document.querySelector(
+        'dialog[open], [aria-modal="true"], [role="dialog"]:not([aria-hidden="true"])',
+      )
+    )
       return cancelResume();
     if (input.disabled || input.readOnly || !input.isConnected) return;
-    const {left, top, width, height} = input.getBoundingClientRect();
+    const { left, top, width, height } = input.getBoundingClientRect();
     cancelResume();
-    if (width && height && document.elementFromPoint(left + width/2, top + height/2) === input)
-      input.focus({preventScroll:true});
+    if (width && height && document.elementFromPoint(left + width / 2, top + height / 2) === input)
+      input.focus({ preventScroll: true });
   }
   // Any new navigation or an intentional move to another control wins.
   document.addEventListener('pointerdown', cancelResume, true);
   document.addEventListener('keydown', cancelResume, true);
-  document.addEventListener('focusin', e => {
-    if (e.target !== instance?.input && e.target !== document.body) cancelResume();
-  }, true);
-  document.addEventListener('focusout', e => {
-    if (e.target === instance?.input) checkAfterBlur();
-  }, true);
+  document.addEventListener(
+    'focusin',
+    (e) => {
+      if (e.target !== instance?.input && e.target !== document.body) cancelResume();
+    },
+    true,
+  );
+  document.addEventListener(
+    'focusout',
+    (e) => {
+      if (e.target === instance?.input) checkAfterBlur();
+    },
+    true,
+  );
   window.addEventListener('blur', cancelResume);
   document.addEventListener('visibilitychange', cancelResume);
 
@@ -85,7 +107,7 @@
       observer.disconnect();
       return;
     }
-    const input = ZW.findInput();
+    const input = findInput();
     if (!input) {
       revision++;
       candidate = null;
@@ -93,10 +115,11 @@
       clear();
       return;
     }
-    if (!force && input === candidate && instance?.input === input && instance.host.isConnected) return;
+    if (!force && input === candidate && instance?.input === input && instance.host.isConnected)
+      return;
     candidate = input;
     const version = ++revision;
-    const ctx = await chrome.runtime.sendMessage({ type: 'context' }).catch(() => null);
+    const ctx = await sendToWorker({ type: 'context' }).catch(() => null);
     if (version !== revision || !input.isConnected) return;
     if (!ctx?.room) {
       cancelResume();
@@ -105,7 +128,7 @@
       scheduleRetry();
       return;
     }
-    const saved = await chrome.storage.local.get(defaults).catch(() => null);
+    const saved = await settings(defaults).catch(() => null);
     if (version !== revision || !input.isConnected) return;
     if (!saved) {
       scheduleRetry();
@@ -119,19 +142,22 @@
       clear();
       return;
     }
-    const next = {
+    const next: WriterOptions = {
       ...saved,
       expectResume,
       player: ctx.player,
       cards: ctx.cards,
       seen: ctx.seen || [],
       remember(names) {
-        return chrome.runtime.sendMessage({ type: 'remember', room: ctx.room, epoch: ctx.epoch, names }).catch(() => false);
+        return sendToWorker({ type: 'remember', room: ctx.room, epoch: ctx.epoch, names })
+          .then((ok) => ok === true)
+          .catch(() => false);
       },
     };
     if (instance?.host.isConnected && instance.input === input && roomId === ctx.room) {
-      if (JSON.stringify(options.cards) !== JSON.stringify(next.cards)) instance.closeReader?.();
-      Object.assign(options, next);
+      if (JSON.stringify(instance.options.cards) !== JSON.stringify(next.cards))
+        instance.closeReader?.();
+      Object.assign(instance.options, next);
       instance.theme();
       instance.refresh();
       resumeIfIdle(input);
@@ -139,8 +165,7 @@
     }
     clear();
     roomId = ctx.room;
-    options = next;
-    instance = ZW.mount(input, options);
+    instance = mount(input, next);
     resumeIfIdle(input);
   }
   function schedule() {
@@ -157,7 +182,7 @@
     attributes: true,
     attributeFilter: ['disabled', 'readonly', 'placeholder'],
   });
-  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     if (message.type === 'refreshWriter') {
       respond?.(true);
       inspect(true);
@@ -172,7 +197,9 @@
     if (area === 'local' && (changes.playerSync || changes.profiles)) instance?.close();
     if (
       area === 'local' &&
-      Object.keys(changes).some((k) => k in defaults || k === 'profiles' || k === 'playerSync' || k === 'profileRevision')
+      Object.keys(changes).some(
+        (k) => k in defaults || k === 'profiles' || k === 'playerSync' || k === 'profileRevision',
+      )
     )
       inspect(true);
   });

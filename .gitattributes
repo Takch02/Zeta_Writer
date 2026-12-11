@@ -1,0 +1,5 @@
+/index.html text eol=lf linguist-generated=true
+/extension/**/*.ts text eol=lf
+/extension/guide/*.html text eol=lf
+/extension/guide/*.css text eol=lf
+/extension/guide/*.svg text eol=lf

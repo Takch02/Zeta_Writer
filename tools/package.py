@@ -1,33 +1,21 @@
-"""Build an offline demo and reproducible source archive with Python 3."""
-import base64
+"""Package the Vite output and verify all archive members."""
 import json
-import re
 import sys
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 
 root = Path(__file__).resolve().parents[1]
-ext = root / "extension"
+ext = root / "dist"
+manifest = json.loads((ext / "manifest.json").read_text())
+prefix = "ZetaWriter-" + manifest["version"]
 dest = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "release"
 dest.mkdir(exist_ok=True, parents=True)
 
-def inline(match):
-    code = (ext / match[1]).read_text(encoding="utf-8")
-    assert "</script" not in code.lower()
-    return "<script>\n" + code + "\n</script>"
-
-html = (ext / "guide.html").read_text(encoding="utf-8")
-html = re.sub(r'<script src="([\w.-]+)"></script>', inline, html)
-html = html.replace('<link rel="stylesheet" href="guide.css">',
-                    '<style>' + (ext / 'guide.css').read_text(encoding="utf-8") + '</style>')
-for icon in ["dawn.svg", "night.svg"]:
-    image = base64.b64encode((ext / icon).read_bytes()).decode()
-    html = html.replace(f'src="{icon}"', f'src="data:image/svg+xml;base64,{image}"')
+raw_html = (root / "index.html").read_bytes()
+html = raw_html.decode("utf-8")
 assert '<script src=' not in html and '<link rel="stylesheet"' not in html
 assert html.count('data:image/svg+xml;base64,') == 2
-(root / 'index.html').write_text(html, encoding="utf-8")
-(dest / "ZetaWriter-1.6.7-Guide.html").write_text(html, encoding="utf-8")
-manifest = json.loads((ext / "manifest.json").read_text())
+(dest / f"{prefix}-Guide.html").write_bytes(raw_html)
 assets = list(manifest['icons'].values()) + [manifest['background']['service_worker'],
                                               manifest['action']['default_popup']]
 for script in manifest["content_scripts"]:
@@ -36,10 +24,8 @@ for filename in assets:
     assert (ext / filename).is_file(), filename
 
 files = [root / name for name in ['README.md','DEVELOPMENT.md','TESTING.md','index.html']]
-for folder in ['extension','tools','tests']:
-    files.extend(f for f in (root/folder).rglob('*') if f.is_file() and
-                 f.suffix in {'.js','.html','.css','.svg','.png','.json','.py','.cjs'})
-archive = dest / "ZetaWriter-1.6.7.zip"
+files.extend(f for f in ext.rglob('*') if f.is_file())
+archive = dest / f"{prefix}.zip"
 with ZipFile(archive, 'w') as z:
     for f in sorted(files):
         rel = f.relative_to(root).as_posix()
@@ -48,7 +34,7 @@ with ZipFile(archive, 'w') as z:
         z.writestr(info, f.read_bytes(), compress_type=ZIP_DEFLATED)
 with ZipFile(archive) as z:
     assert z.testzip() is None
-    assert z.read('ZetaWriter/index.html') == (dest/'ZetaWriter-1.6.7-Guide.html').read_bytes()
+    assert z.read('ZetaWriter/index.html') == (dest/f"{prefix}-Guide.html").read_bytes()
     for f in files:
         assert z.read('ZetaWriter/'+f.relative_to(root).as_posix()) == f.read_bytes()
 print(f"Verified {len(files)} files in {archive.name} and its standalone demo.")

@@ -1,0 +1,17 @@
+{
+  "name": "zeta-writer",
+  "private": true,
+  "version": "1.6.7",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node tools/build.mjs",
+    "test": "npm run typecheck && node tools/build.mjs --check-demo && node --test tests/*.test.cjs",
+    "package": "npm run build && python3 tools/package.py"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
+  }
+}
