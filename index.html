@@ -458,7 +458,7 @@ footer {
 <main>
   <section class="hero">
     <div class="copy">
-      <small class="tag"><i></i> CHROME EXTENSION　/　v1.6.13</small>
+      <small class="tag"><i></i> CHROME EXTENSION　/　v1.6.14</small>
       <h1>하고 싶은 말에<br><em>표정</em>을 더해요.</h1>
       <p>대사 사이에 지문을 넣고, 낯선 이름은 그 자리에서 확인하세요. 제타 웹에서 쓰는 작은 채팅 도구예요.</p>
       <div class="guide"><div class="caption">직접 해보기 <small id="step">0 / 3</small></div>
@@ -773,7 +773,7 @@ footer {
 			"문파"
 		]
 	];
-	var known = [
+	var fieldNames = [
 		...priority.flat(),
 		"정보",
 		"기본 정보",
@@ -803,9 +803,23 @@ footer {
 		"기타",
 		"설정",
 		"소개"
-	].join("|");
+	];
+	var known = fieldNames.join("|");
+	var nameByKey = new Map(fieldNames.map((name) => [name.replace(/\s/g, ""), name]));
+	function canonicalTitle(candidate) {
+		return nameByKey.get(candidate.replace(/\s/g, "")) ?? candidate.trim();
+	}
 	var heading = new RegExp("^(" + known + ")(?:\\s+[-–—]\\s+(.+))?$", "u");
-	var marked = new RegExp("^(?:\\*\\*|【|\\[)(" + known + ")[:：]?(?:\\*\\*|】|\\])\\s*[:：]?\\s*(.*)$", "u");
+	var marked = /^(?:\*\*([^*]+?)\*\*|【([^】]+)】|\[([^\]]+)\])\s*[:：]?\s*(.*)$/u;
+	function markedField(line) {
+		const match = marked.exec(line);
+		if (!match) return;
+		const label = canonicalTitle((match[1] || match[2] || match[3]).replace(/[:：]$/u, ""));
+		if (heading.test(label)) return {
+			label,
+			body: match[4]
+		};
+	}
 	var field = new RegExp("(?:^|[ \\t·•|])(" + known + "|[\\p{L}\\d]{1,24}(?:과의|와의|의)\\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)|[\\p{L}\\d]{1,16})[ \\t]*[:：]", "gu");
 	var cleanLine = (s) => s.replace(/[\u200B\uFEFF]/gu, "").trim();
 	var divider = /^(?:-{3,}|\*{3,}|_{3,}|─{3,})$/u;
@@ -830,17 +844,19 @@ footer {
 		for (const [i, marker] of markers.entries()) {
 			const offset = marker.index + marker[0].length;
 			const segment = line.slice(offset, markers[i + 1]?.index);
+			const wrapped = markedField(segment);
 			const key = colonTitle.exec(segment) || bareTitle.exec(segment);
-			if (!key) {
+			if (!wrapped && !key) {
 				if (!i) return [];
 				continue;
 			}
 			if (parts.length) parts.at(-1).body = line.slice(start, marker.index).trim();
+			const label = wrapped?.label ?? canonicalTitle(key[1]);
 			parts.push({
-				label: key[1].trim(),
+				label,
 				body: ""
 			});
-			start = offset + key[0].length;
+			start = offset + (wrapped ? segment.length - wrapped.body.length : key[0].length);
 		}
 		parts.at(-1).body = line.slice(start).trim();
 		return parts;
@@ -850,6 +866,10 @@ footer {
 		const trimmed = body.trim();
 		if (!prefix.test(trimmed)) return [];
 		return trimmed.replace(prefix, "").split(/\s+[-•‣–—][ \t]*(?=\p{L})/u);
+	}
+	function headingCandidate(line) {
+		const candidate = line.replace(/^(?:#{1,6}|>|[-–—•·‣])\s*/u, "");
+		return colonTitle.test(candidate) || marked.test(candidate) || heading.test(candidate) ? candidate : line;
 	}
 	function sections(text, headings = []) {
 		const parts = [];
@@ -876,8 +896,13 @@ footer {
 			}
 			const afterGap = gap;
 			gap = false;
-			const stripped = /^[-–—•·‣]/u.test(line) && colonTitle.test(line.slice(1)) ? line.slice(1) : line.replace(/^(?:#{1,6}\s*|[-•·]\s+)/u, "");
-			const title = marked.exec(stripped) || heading.exec(stripped);
+			const stripped = headingCandidate(line);
+			const wrapped = markedField(stripped);
+			const title = heading.exec(stripped);
+			if (wrapped) {
+				parts.push(wrapped);
+				continue;
+			}
 			if (title) {
 				add(title[1], title[2] || "");
 				continue;
@@ -890,15 +915,15 @@ footer {
 			}
 			const compound = /^([\p{L}\d][\p{L}\d ·/／&_-]{0,38}?)\s*[:：]\s*(.*)$/u.exec(stripped);
 			const fields = [...stripped.matchAll(field)];
-			const isCompound = compound && (/[/／]|(?:을|를|에|에게|에게서|에서|와|과)\s+\S+\s+/u.test(compound[1]) || /(?:의|와|과|대한|보는)\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)$/u.test(compound[1]));
-			if (compound && (!fields.length || fields[0].index && isCompound)) add(compound[1], compound[2]);
+			const prefix = fields[0]?.index ? stripped.slice(0, fields[0].index).trim() : "";
+			if (compound && (!fields.length || prefix && !metadata(prefix, ""))) add(canonicalTitle(compound[1]), compound[2]);
 			else if (fields.length) {
 				if (fields[0].index) add("", stripped.slice(0, fields[0].index).replace(/[·•|]\s*$/u, ""));
 				fields.forEach((m, i) => add(m[1], stripped.slice(m.index + m[0].length, fields[i + 1]?.index)));
 			} else {
 				const previous = parts.at(-1);
 				const content = plainLine(raw);
-				if (!previous || afterGap && previous.body.trim() && previous.label) add("", content);
+				if (!previous || previous.label && previous.body.trim() && (afterGap || unavailable.test(previous.body.trim()))) add("", content);
 				else previous.body += (afterGap ? "\n\n" : "\n") + content;
 			}
 		}
@@ -938,6 +963,27 @@ footer {
 		return !tail || /[\d]/u.test(suffix) && /^[\p{L}·-]{1,16}$/u.test(tail);
 	}
 	var unavailable = /^(?:없음|미상|비공개|[-?]+)[.]?$/u;
+	function explicitPreview(parts) {
+		const values = /* @__PURE__ */ new Map();
+		for (const { label, body } of parts) {
+			if (!label || !body || unavailable.test(body)) continue;
+			if (!values.has(label)) values.set(label, /* @__PURE__ */ new Set());
+			values.get(label).add(body);
+		}
+		for (const group of priority) for (const label of group) {
+			const choices = values.get(label);
+			if (choices?.size !== 1) continue;
+			const [body] = choices;
+			const excerpt = personalityHeadings.includes(label) ? extract(body.split("\n")[0]) : extract(body, true);
+			if (excerpt && !unavailable.test(excerpt)) return {
+				label,
+				excerpt
+			};
+		}
+	}
+	function descriptiveLine(line, name) {
+		return !metadata(line, name) && !unavailable.test(line) && !heading.test(line) && !divider.test(line) && !/^#{1,6}\s/u.test(line) && /[\p{L}\d]/u.test(line);
+	}
 	function overview(card, parsed) {
 		const { text = "", name = "", source } = card;
 		if (source === "최근 대사") return {
@@ -949,15 +995,8 @@ footer {
 			excerpt: text
 		};
 		const parts = parsed || sections(text, card.headings);
-		for (const group of priority) for (const label of group) {
-			const part = parts.find((p) => p.label === label && p.body && !unavailable.test(p.body));
-			if (!part) continue;
-			const excerpt = personalityHeadings.includes(label) ? extract(part.body.split("\n")[0]) : extract(part.body, true);
-			if (excerpt) return {
-				label,
-				excerpt
-			};
-		}
+		const explicit = explicitPreview(parts);
+		if (explicit) return explicit;
 		for (const part of parts) {
 			if (![
 				"",
@@ -970,7 +1009,7 @@ footer {
 			].includes(part.label)) continue;
 			const lines = sentences(part.body);
 			const line = lines.find((s, i) => {
-				if (metadata(s, name) || /^#{1,6}\s/u.test(s)) return false;
+				if (!descriptiveLine(s, name)) return false;
 				const next = lines[i + 1];
 				return !(name && s.startsWith(name + " ") && /^[\p{L}·-]{1,16}$/u.test(s.slice(name.length + 1)) && next && metadata(next, "") && /\d/u.test(next));
 			});
@@ -980,8 +1019,10 @@ footer {
 			};
 		}
 		for (const part of parts) {
-			if (!/^(이름|나이|성별|키|신장|몸무게|체중|외형|외모)$/u.test(part.label)) continue;
-			const prose = sentences(part.body).slice(1).find((s) => !metadata(s, name) && !/관계\s*[:：]/u.test(s));
+			const lines = sentences(part.body);
+			const start = /^(이름|나이|성별|키|신장|몸무게|체중|외형|외모)$/u.test(part.label) ? 0 : lines.findIndex((line) => basicLine.test(line));
+			if (start < 0) continue;
+			const prose = lines.slice(start + 1).find((s) => descriptiveLine(s, name) && !/관계\s*[:：]/u.test(s));
 			if (prose) return {
 				label: "원문",
 				excerpt: shorten(prose)
@@ -1011,13 +1052,24 @@ footer {
 		const preview = overview(card, parts);
 		if (!parts) return preview;
 		const clear = structured(parts);
-		if (!clear && (preview.label === "공개 소개" || preview.label === "원문") && parts.some((p) => p.label && !heading.test(p.label))) {
-			const titles = new Set(parts.map((p) => p.label).filter(Boolean));
-			const raw = sentences(card.text).find((line) => !metadata(line, card.name) && !titles.has(plainLine(line)) && !heading.test(line) && !/^#{1,6}\s/u.test(line) && !divider.test(line));
-			if (raw) return {
-				label: "원문",
-				excerpt: shorten(raw)
-			};
+		if (preview.label === "공개 소개") {
+			const unknown = parts.find(({ label, body }) => label && !heading.test(label) && body && !unavailable.test(body));
+			if (unknown) {
+				const value = unknown.body.split("\n", 1)[0];
+				for (const line of card.text.split(/\r?\n/u)) {
+					const start = line.indexOf(unknown.label);
+					if (start < 0) continue;
+					const end = line.indexOf(value, start + unknown.label.length);
+					if (end >= 0) return {
+						label: "원문",
+						excerpt: shorten(line.slice(start, end + value.length))
+					};
+				}
+				return {
+					label: "원문",
+					excerpt: shorten(unknown.label + " · " + value)
+				};
+			}
 		}
 		let hint = basicInfo(card.text);
 		if (priority[0].includes(preview.label) && clear) {
