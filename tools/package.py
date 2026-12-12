@@ -24,6 +24,7 @@ for filename in assets:
     assert (ext / filename).is_file(), filename
 
 files = [root / name for name in ['README.md','DEVELOPMENT.md','TESTING.md','index.html']]
+files.extend([root / 'docs/play-flow.png', root / 'docs/cast-flow.png'])
 files.extend(f for f in ext.rglob('*') if f.is_file())
 archive = dest / f"{prefix}.zip"
 with ZipFile(archive, 'w') as z:
