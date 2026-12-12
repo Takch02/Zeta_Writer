@@ -745,7 +745,7 @@ test('첫 설정에서 선택한 프로필은 창이 닫히고 같은 작품의 
           return true;
         },
       },
-      storage: { local: { get: async (v) => v }, onChanged: { addListener() {} } },
+      storage: { local: { get: async (v) => v }, onChanged: { addListener(fn) { listeners.storage = fn; } } },
     },
   });
   load(context,'content/player',{'content/profile': context.ZWProfile});
@@ -780,6 +780,14 @@ test('첫 설정에서 선택한 프로필은 창이 닫히고 같은 작품의 
   assert.equal(sent[0].room, 'first');
   assert.equal(sent[0].player.name, '아라');
   assert.equal(sent[0].player.text, '천문부장');
+  doc.querySelectorAll = () => [{getClientRects:()=>[{}],getAttribute:()=> 'Chat menu',
+    querySelectorAll:()=>[{children:[{innerText:'대화 프로필'},{innerText:'아라'}]}]}];
+  observer();
+  observer();
+  assert.equal(sent.length,2);
+  listeners.storage({profiles:{newValue:false}},'local');
+  await tick();
+  assert.equal(sent.length,3);
   assert.equal(timer, null);
 });
 
@@ -1716,4 +1724,42 @@ test('제타 상위 화면의 바깥 클릭만 상세 화면과 검색창을 닫
   frame.dispatchEvent(signal);
   assert.equal(panel.hidden,true);
   assert.equal(input.value,'초안 ');
+});
+
+test('저장을 다시 켜면 세션의 내 소개만 옮기고 이름만 확인해도 보존한다', async()=>{
+  const {call,chrome}=browser();
+  const sync = value => call({type:'setSync',name:'profiles',value},popup);
+  await sync(false);
+  await call({type:'player',room:'abc',player:{name:'솔',text:'친구'}},outer);
+  await chrome.storage.session.set({'seen:abc':['가람']});
+  await sync(true);
+  assert.equal(chrome.storage.session.data['player:abc'],undefined);
+  assert.deepEqual(chrome.storage.session.data['seen:abc'],['가람']);
+  assert.equal(chrome.storage.local.data['seen:abc'],undefined);
+  await call({type:'player',room:'abc',player:{name:'솔',text:'',partial:true}},outer);
+  assert.equal((await call({type:'context'})).player.text,'친구');
+});
+
+test('공개 소개 로딩 중에는 기존 설명을 유지하고 완료 후 삭제를 반영한다', async()=>{
+  const {call,room}=browser();
+  const save = (text,complete) => call({type:'profile',plot:'x',title:room.title,
+    cards:[{name:'봄',text}],complete},outer);
+  await save('사진부',true);
+  await save('',false);
+  assert.equal((await call({type:'context'})).cards[0].text,'사진부');
+  await save('',true);
+  assert.equal((await call({type:'context'})).cards[0].text,'');
+});
+
+test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 새 인물 표시를 유지한다',()=>{
+  let rows=[];
+  const {watchRoster}=load(vm.createContext({document:{body:{}},MutationObserver:class{observe(){} disconnect(){}},setTimeout,clearTimeout}),
+    'content/roster',{'content/editor':{speakerRows:()=>rows}});
+  const roster=watchRoster({cards:[],player:{name:'봄',text:''}},()=>{});
+  roster.scan();
+  rows=[{name:'여름',node:{closest:()=>({previousElementSibling:{innerText:'여름'}})}}];
+  roster.scan();
+  roster.scan();
+  assert.equal(roster.isNew('여름'),true);
+  roster.stop();
 });

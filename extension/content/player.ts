@@ -160,7 +160,7 @@ function confirmedProfile(dialog: Element, button: HTMLButtonElement | null | un
     inspect();
   }
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.enabled || changes.rosterReset))
+    if (area === 'local' && (changes.enabled || changes.profiles || changes.rosterReset))
       configure();
   });
   window.addEventListener('pagehide', discard);

@@ -27,6 +27,15 @@ async function route(
     }
     const { name, value } = message;
     if (name !== 'profiles' || typeof value !== 'boolean') return false;
+    if (value && !(await settings({ profiles: true })).profiles) {
+      // Publish the setting and profiles together so refreshes see a consistent snapshot.
+      const players = Object.fromEntries(
+        Object.entries(await session.get(null)).filter(([key]) => key.startsWith('player:')),
+      );
+      await local.set({ ...players, profiles: true });
+      await session.remove(Object.keys(players));
+      return true;
+    }
     await local.set({ profiles: value });
     if (!value) {
       await local.remove(Object.keys(await local.get(null)).filter(isProfileKey));
@@ -78,7 +87,7 @@ async function route(
     const previous = saved.find((entry) => entry.plot === plot)?.cards;
     // The profile page may render names before the descriptions arrive.
     const updated = cards.map((card) =>
-      card.text?.trim() ? card : previous?.find((old) => old.name === card.name) ?? card,
+      message.complete || card.text?.trim() ? card : previous?.find((old) => old.name === card.name) ?? card,
     );
     entries.push({ plot, cards: updated });
     const record: Record<string, unknown> = { [key]: entries.slice(-3) };
