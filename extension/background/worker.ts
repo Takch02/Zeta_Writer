@@ -86,6 +86,10 @@ async function route(
     await chrome.storage.local.set({ ...record, profileRevision: options.profileRevision + 1 });
     return true;
   }
+  if (message.type === 'roomBack') {
+    if (sender.origin !== 'https://frame.pingpong.ai' || !sender.frameId) return false;
+    return chrome.tabs.sendMessage(tab, message, { frameId: 0 });
+  }
   if (outer && message.type === 'roomChanged') {
     return (await chrome.tabs.sendMessage(tab, { type: 'refreshWriter' })) === true;
   }

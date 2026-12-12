@@ -36,6 +36,7 @@ export interface WriterOptions {
   player?: Player | null;
   seen?: string[];
   remember?: (names: string[]) => Promise<boolean>;
+  roomBack?: () => void;
   expectResume?: (afterLookup?: boolean) => void;
 }
 export type WorkerMessage =
@@ -43,6 +44,7 @@ export type WorkerMessage =
   | { type: 'setSync'; name: 'profiles'; value: boolean }
   | { type: 'player'; room: string; player: Player }
   | { type: 'profile'; plot: string; title: string; cards: Card[]; fromRoom?: string }
+  | { type: 'roomBack'; room: string }
   | { type: 'roomChanged' }
   | { type: 'context' }
   | { type: 'remember'; room: string; epoch: number; names: string[] };

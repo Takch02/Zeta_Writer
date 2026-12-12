@@ -5,6 +5,7 @@ import { advanceButton, anchor as findAnchor, applyEdit } from '../content/edito
 import { detail, watchRoster } from '../content/roster';
 import { el, icon, btn } from './elements';
 import { styles } from './style';
+import { overlayOpen, plainKey } from '../content/navigation';
 import { createCharacterPanel } from './character-panel';
 
 // Connect the chat input, toolbar and character panel for a single composer.
@@ -255,6 +256,11 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
   });
   on(input, 'focus', redraw);
   on(input, 'select', redraw);
+  let confirmUntil = 0;
+  function cancelBack() { confirmUntil = 0; }
+  on(input, 'input', cancelBack);
+  on(window, 'blur', cancelBack);
+  on(document, 'pointerdown', cancelBack, true);
   const isEscape = (e: KeyboardEvent) => e.key === 'Escape' || e.code === 'Escape';
   // Some IMEs swallow keydown. Also keep the matching keyup out of the
   // site's chat shortcuts, which can blur the newly focused textarea.
@@ -295,6 +301,21 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
         return;
       }
       if (composing || e.isComposing || e.keyCode === 229) return;
+      if (!isEscape(e)) cancelBack();
+      if (e.key === 'Escape' && !reader.isOpen && options.roomBack && plainKey(e) &&
+          (e.target === input || e.target === document.body) && !overlayOpen()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) return;
+        if (input.value && Date.now() >= confirmUntil) {
+          confirmUntil = Date.now() + 2400;
+          notify('작성 중인 글이 사라질 수 있어요. 나가려면 Esc를 한 번 더 누르세요.');
+          return;
+        }
+        cancelBack();
+        options.roomBack();
+        return;
+      }
       if (inReader && reader.reading) {
         if (e.target === input && e.key === 'Enter') {
           e.preventDefault();

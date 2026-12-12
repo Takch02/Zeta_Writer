@@ -1717,3 +1717,114 @@ test('제타 상위 화면의 바깥 클릭만 상세 화면과 검색창을 닫
   assert.equal(panel.hidden,true);
   assert.equal(input.value,'초안 ');
 });
+
+test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입장한다', async () => {
+  const doc = new Element('doc'), win = new Element('window');
+  const location = {origin:outer.origin, pathname:'/ko/rooms', search:''};
+  doc.body = doc.activeElement = new Element('body');
+  doc.head = new Element('head');
+  doc.createElement = tag => new Element(tag);
+  const clicks = [];
+  const links = ['a','b','c'].map(id => Object.assign(new Element('a'), {
+    doc, origin:location.origin, pathname:'/ko/rooms/'+id,
+    getClientRects:()=> id === 'b' ? [] : [{}],
+    removeAttribute(k){ delete this.attrs[k]; }, click(){clicks.push(id);},
+  }));
+  let receive, change;
+  const chrome = {runtime:{id:'writer',onMessage:{addListener(fn){receive=fn;}}},
+    storage:{onChanged:{addListener(fn){change=fn;}}}};
+  const back = {getClientRects:()=>[{}],click(){clicks.push('back');}};
+  doc.querySelectorAll = q => q === 'main a[href]' ? links : q.startsWith('nav ') ? [back] : [];
+  const ctx = vm.createContext({chrome,location,document:doc,window:win,URLSearchParams,
+    getComputedStyle:()=>({visibility:'visible'})});
+  load(ctx,'content/navigation',{storage:{settings:async s=>s}}).installNavigation();
+  await tick();
+  const press = (key,type='keydown',extra={})=>doc.dispatchEvent({type,key,isTrusted:true,...extra});
+  doc.activeElement = new Element('input');
+  assert.ok(!press('ArrowDown').prevented);
+  doc.activeElement = doc.body;
+  assert.ok(!press('ArrowDown','keydown',{isComposing:true}).prevented);
+  press('ArrowDown');
+  assert.equal(doc.activeElement,links[0]);
+  press('ArrowDown');
+  assert.equal(doc.activeElement,links[2]);
+  press('ArrowUp');
+  press('Enter');
+  press('Enter','keydown',{repeat:true});
+  assert.deepEqual(clicks,[]);
+  press('Enter','keyup');
+  assert.deepEqual(clicks,['a']);
+  location.pathname = '/ko/rooms/a';
+  let signals = 0;
+  const scene = Object.assign(new Element('iframe'), {
+    doc, contentWindow:{postMessage(data,origin){
+      assert.equal(data,'zw:focus-composer');
+      assert.equal(origin,frame.origin);
+      signals++;
+    }},
+    getBoundingClientRect:()=>({width:400,height:600,left:0,top:0}),
+  });
+  const query = doc.querySelectorAll;
+  doc.querySelectorAll = q => q.startsWith('iframe') ? [scene] : query(q);
+  doc.hasFocus = () => true;
+  const ready = () => win.dispatchEvent({type:'message',origin:frame.origin,
+    source:scene.contentWindow,data:'zw:composer-ready'});
+  doc.elementFromPoint = () => doc.body;
+  ready();
+  assert.equal(signals,0);
+  doc.elementFromPoint = () => scene;
+  ready();
+  assert.equal(signals,1);
+  const request = room => receive({type:'roomBack',room},{},()=>{});
+  request('c');
+  request('a');
+  change({enabled:{newValue:false}},'local');
+  request('a');
+  assert.deepEqual(clicks,['a','back']);
+});
+
+test('Esc는 도감을 먼저 닫고 초안 재확인 후에만 같은 탭으로 뒤로가기를 전달한다', async () => {
+  const app = await mounted();
+  const {chrome,key,button,host,type,frame,input} = app;
+  const calls = [];
+  const send = chrome.tabs.sendMessage;
+  chrome.tabs.sendMessage = async (tab,msg,opt) => {
+    if (msg.type !== 'roomBack') return send(tab,msg,opt);
+    calls.push([tab,opt.frameId,msg.room]);
+    return true;
+  };
+  const esc = extra => key('Escape',{isTrusted:true,...extra});
+  button('등장인물 목록').click();
+  esc({target:host()});
+  frame.dispatchEvent({type:'keyup',key:'Escape',target:input});
+  esc({isComposing:true});
+  type('안녕');
+  esc();
+  esc({repeat:true});
+  type('안녕하세요');
+  esc();
+  await tick();
+  assert.deepEqual(calls,[]);
+  esc();
+  await tick();
+  assert.deepEqual(calls,[[88,0,'abc']]);
+  type('');
+  esc();
+  await tick();
+  assert.equal(calls.length,2);
+});
+
+test('입장 자동 초점은 상위 제타 페이지 확인 후 한 번만 적용한다', async () => {
+  const app = await mounted();
+  const {input,frame,doc,parentWindow} = app;
+  focusFixture(app);
+  input.blur();
+  const signal = origin => frame.dispatchEvent({type:'message',source:parentWindow,origin,data:'zw:focus-composer'});
+  signal('https://example.com');
+  assert.ok(doc.activeElement === doc.body);
+  signal(outer.origin);
+  assert.ok(doc.activeElement === input);
+  input.blur();
+  signal(outer.origin);
+  assert.ok(doc.activeElement === doc.body);
+});

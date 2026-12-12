@@ -6,6 +6,23 @@ import { mount } from '../ui/view';
 
 (() => {
   if (window !== top && location.hostname !== 'frame.pingpong.ai') return;
+  let enteredRoom = '';
+  let pendingFocus: HTMLTextAreaElement | undefined;
+  function cancelEntry() { pendingFocus = undefined; }
+  function requestEntryFocus(input: HTMLTextAreaElement) {
+    if (enteredRoom === roomId || window === top) return;
+    enteredRoom = roomId;
+    pendingFocus = input;
+    // A preloaded scene can become visible shortly after the composer mounts.
+    function ready() {
+      if (pendingFocus === input && input.isConnected)
+        window.top?.postMessage?.('zw:composer-ready', 'https://zeta-ai.io');
+    }
+    ready();
+    if (window.top) for (const delay of [120, 400, 900]) setTimeout(ready, delay);
+  }
+  document.addEventListener('pointerdown', cancelEntry, true);
+  document.addEventListener('keydown', cancelEntry, true);
   let retryDelay = 250,
     retryTimer: number | undefined;
   const defaults = {
@@ -42,13 +59,13 @@ import { mount } from '../ui/view';
       inspect(true);
     }, 0);
   }
-  function resumeIfIdle(input: HTMLTextAreaElement) {
+  function resumeIfIdle(input: HTMLTextAreaElement, entering = false) {
     if (!resume) return;
     if (
       resume.room !== roomId ||
       Date.now() >= resume.until ||
       document.hidden ||
-      !document.hasFocus()
+      (!entering && !document.hasFocus())
     )
       return cancelResume();
     if (document.activeElement === input) return;
@@ -77,8 +94,17 @@ import { mount } from '../ui/view';
     }, true);
   } else if (window !== top) {
     window.addEventListener('message', (event) => {
-      if (event.source !== top || event.origin !== 'https://zeta-ai.io' || event.data !== dismiss)
+      if (event.source !== top || event.origin !== 'https://zeta-ai.io') return;
+      if (event.data === 'zw:focus-composer' && pendingFocus) {
+        const input = pendingFocus;
+        if (instance?.input !== input || document.activeElement !== document.body) return;
+        resume = { room: roomId, until: Date.now() + 500 };
+        resumeIfIdle(input, true);
+        if (document.activeElement === instance.input) cancelEntry();
         return;
+      }
+      if (event.data !== dismiss) return;
+      cancelEntry();
       cancelResume();
       instance?.dismissPanel();
     });
@@ -105,6 +131,7 @@ import { mount } from '../ui/view';
   document.addEventListener('visibilitychange', cancelResume);
 
   function clear() {
+    cancelEntry();
     instance?.destroy();
     instance = null;
     roomId = '';
@@ -163,6 +190,10 @@ import { mount } from '../ui/view';
     const next: WriterOptions = {
       ...saved,
       expectResume,
+      roomBack() {
+        cancelResume();
+        sendToWorker({ type: 'roomBack', room: ctx.room }).catch(() => {});
+      },
       player: ctx.player,
       cards: ctx.cards,
       seen: ctx.seen || [],
@@ -187,6 +218,7 @@ import { mount } from '../ui/view';
     clear();
     roomId = ctx.room;
     instance = mount(input, next);
+    requestEntryFocus(input);
     resumeIfIdle(input);
   }
   function schedule() {
