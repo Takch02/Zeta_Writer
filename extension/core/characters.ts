@@ -61,7 +61,11 @@ const fieldNames = [
 ];
 const known = fieldNames.join('|');
 // Normalize only the heading candidate. Never normalize the author's prose.
-const nameByKey = new Map(fieldNames.map((name) => [name.replace(/\s/g, ''), name]));
+const nameByKey = new Map<string, string>();
+for (const name of fieldNames) {
+  const key = name.replace(/\s/g, '');
+  if (!nameByKey.has(key)) nameByKey.set(key, name);
+}
 function canonicalTitle(candidate: string) {
   return nameByKey.get(candidate.replace(/\s/g, '')) ?? candidate.trim();
 }
@@ -232,10 +236,20 @@ function sections(text: string, headings: number[] = []) {
     }
     // A compound key must not collapse to the last word before the colon.
     const compound = /^([\p{L}\d][\p{L}\d ·/／&_-]{0,38}?)\s*[:：]\s*(.*)$/u.exec(stripped);
-    const fields = [...stripped.matchAll(field)];
+    const fields = [...stripped.matchAll(field)].filter(m => /\p{L}/u.test(m[1]));
     const prefix = fields[0]?.index ? stripped.slice(0, fields[0].index).trim() : '';
     if (compound && (!fields.length || (prefix && !metadata(prefix, '')))) {
-      add(canonicalTitle(compound[1]), compound[2]);
+      // Keep the entire first heading, then scan only its value. A clock
+      // such as 12:30 is not a new field.
+      const body = compound[2];
+      const following = [...body.matchAll(field)].filter(m =>
+        m.index > 0 && /\p{L}/u.test(m[1]) &&
+        (heading.test(m[1]) || /[·•|]\s*$/u.test(body.slice(0, m.index + 1))),
+      );
+      add(compound[1], body.slice(0, following[0]?.index));
+      following.forEach((m, i) =>
+        add(m[1], body.slice(m.index + m[0].length, following[i + 1]?.index)),
+      );
     } else if (fields.length) {
       if (fields[0].index) add('', stripped.slice(0, fields[0].index).replace(/[·•|]\s*$/u, ''));
       fields.forEach((m, i) =>
@@ -250,7 +264,7 @@ function sections(text: string, headings: number[] = []) {
       else previous.body += (afterGap ? '\n\n' : '\n') + content;
     }
   }
-  return parts.map(({ label, body }) => ({ label, body: body.trim().replace(/\s+[·•|]$/u, '') }));
+  return parts.map(({ label, body }) => ({ label: canonicalTitle(label), body: body.trim().replace(/\s+[·•|]$/u, '') }));
 }
 function sentences(text: string) {
   return text
@@ -349,11 +363,12 @@ function overview(card: Card, parsed?: Section[]): Preview {
     });
     if (line) return { label: part.label || '원문', excerpt: shorten(line) };
   }
-  // A standalone age can start free prose even after an unfamiliar field.
+  // Only known metadata can safely lend its following prose to this character.
   for (const part of parts) {
     const lines = sentences(part.body);
-    const start = /^(이름|나이|성별|키|신장|몸무게|체중|외형|외모)$/u.test(part.label)
-      ? 0 : lines.findIndex((line) => basicLine.test(line));
+    const profileField = /^(이름|나이|성별|키|신장|몸무게|체중|외형|외모)$/u.test(part.label);
+    if (!profileField && !['기본 정보', '정보', '인물 정보', '별호', '별명'].includes(part.label)) continue;
+    const start = profileField ? 0 : lines.findIndex((line) => basicLine.test(line));
     if (start < 0) continue;
     const prose = lines.slice(start + 1).find((s) => descriptiveLine(s, name) && !/관계\s*[:：]/u.test(s));
     if (prose) return { label: '원문', excerpt: shorten(prose) };
@@ -393,7 +408,10 @@ function quickView(card: Card): Preview {
     const unknown = parts.find(({ label, body }) =>
       label && !heading.test(label) && body && !unavailable.test(body));
     if (unknown) {
-      const value = unknown.body.split('\n', 1)[0];
+      const [value, next] = unknown.body.split('\n', 2);
+      if (basicLine.test(value) && next) {
+        return { label: '원문', excerpt: shorten(unknown.label + ': ' + value + ' · ' + next) };
+      }
       for (const line of card.text.split(/\r?\n/u)) {
         const start = line.indexOf(unknown.label);
         if (start < 0) continue;

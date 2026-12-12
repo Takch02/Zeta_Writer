@@ -755,3 +755,21 @@ test('미상으로 끝난 항목 다음의 문장은 성격으로 단정하지 �
   assert.equal(w.quickView(card).excerpt,'매일 아침 강가를 걷는다.');
   assert.deepEqual(plain(w.readerSections(card)),[]);
 });
+
+test('같은 제목의 충돌은 괄호와 기호, 공백 유무에 상관없이 건너뛴다',()=>{
+  for (const label of ['[특이사항]', '■특이 사항', '특이 사항', '【특이사항】']) {
+    const text = '특이사항: 새벽에 활동함\n'+label+': 밤에 활동함\n말투: 존댓말';
+    assert.equal(w.quickView({text,source:'공개 소개'}).excerpt,'존댓말',text);
+    assert.equal(w.readerSections({text}).length,0);
+  }
+});
+test('복합 제목 다음에 붙은 성격을 찾고 시간과 나열 기호는 보존한다',()=>{
+  const text='관측 기록: 오후 12:30에 별과 달 · 행성을 본다. · 성격: 친절함 · 말투: 존댓말';
+  assert.equal(w.quickView({text,source:'공개 소개'}).excerpt,'친절함');
+  assert.deepEqual(plain(w.sections(text))[0],{label:'관측 기록',body:'오후 12:30에 별과 달 · 행성을 본다.'});
+});
+test('낯선 대상의 나이 다음 문장은 제목을 잃지 않고 본인 기본 정보는 발췌한다',()=>{
+  const preview = label=>w.quickView({source:'공개 소개',text:label+': 17살\n낯을 많이 가리고 말수가 적다.'});
+  assert.equal(preview('동생 정보').excerpt,'동생 정보: 17살 · 낯을 많이 가리고 말수가 적다.');
+  assert.equal(preview('기본 정보').excerpt,'낯을 많이 가리고 말수가 적다.');
+});
