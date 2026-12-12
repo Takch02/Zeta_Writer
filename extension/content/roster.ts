@@ -78,9 +78,10 @@ function watchRoster(options: WriterOptions, changed: () => void) {
       if (first === name || previous.previousElementSibling?.textContent?.trim() === name)
         inferredName = name;
     }
-    if (inferredName) fresh.delete(inferredName);
+    const self = player()?.name;
+    if (self) fresh.delete(self);
     for (const { name } of rows) {
-      if (name === player()?.name && !known.has(name)) continue;
+      if (name === self && !known.has(name)) continue;
       if (seen.has(name) || seen.size >= 200) continue;
       seen.add(name);
       added.push(name);

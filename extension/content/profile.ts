@@ -140,6 +140,13 @@ function delivery(
   if (location.hostname !== 'zeta-ai.io' || window !== top) return;
   const roomDelivery = delivery(sendToWorker);
   const profileDelivery = delivery(sendToWorker);
+  let candidate = '';
+  let settleTimer: number | undefined;
+  function cancelCheck() {
+    clearTimeout(settleTimer);
+    settleTimer = undefined;
+    candidate = '';
+  }
   let timer: number, opening: (Room & { until: number }) | undefined, source: Room | undefined;
   document.addEventListener(
     'click',
@@ -162,6 +169,7 @@ function delivery(
     if (!plot) {
       source = undefined;
       if (current.room !== opening?.room) opening = undefined;
+      cancelCheck();
       profileDelivery.reset();
       return;
     }
@@ -172,12 +180,26 @@ function delivery(
     }
     const profile = readProfile(document);
     if (!profile) {
+      cancelCheck();
       profileDelivery.reset();
       return;
     }
     const fromRoom =
       source?.plot === plot && source.title === profile.title ? source.room : undefined;
-    const message: WorkerMessage = { type: 'profile', plot, ...profile, fromRoom };
+    // A blank bio is tentative until the same snapshot is seen without loading indicators.
+    const signature = JSON.stringify([plot, fromRoom, profile]);
+    const busy = document.querySelector('main[aria-busy="true"],main [aria-busy="true"],main [role="progressbar"]');
+    if (busy || !profile.cards.some((card) => !card.text.trim())) cancelCheck();
+    else if (signature !== candidate) {
+      cancelCheck();
+      candidate = signature;
+      settleTimer = setTimeout(() => {
+        settleTimer = undefined;
+        inspect();
+      }, 800);
+    }
+    const complete = !busy && settleTimer === undefined && candidate === signature;
+    const message: WorkerMessage = { type: 'profile', plot, ...profile, fromRoom, complete };
     profileDelivery.submit(JSON.stringify(message), message);
   }
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
@@ -186,6 +208,7 @@ function delivery(
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (changes.rosterReset || changes.profiles || changes.enabled) {
+      cancelCheck();
       profileDelivery.reset();
       if (changes.rosterReset) {
         opening = source = undefined;
@@ -206,11 +229,12 @@ function delivery(
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['alt', 'data-plot-id', 'href'],
+    attributeFilter: ['alt', 'data-plot-id', 'href', 'aria-busy', 'role'],
   });
   window.addEventListener('pagehide', () => {
     clearTimeout(timer);
     timer = 0;
+    cancelCheck();
     roomDelivery.reset();
     profileDelivery.reset();
   });
