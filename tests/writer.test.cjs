@@ -763,10 +763,25 @@ test('같은 제목의 충돌은 괄호와 기호, 공백 유무에 상관없이
     assert.equal(w.readerSections({text}).length,0);
   }
 });
-test('복합 제목 다음에 붙은 성격을 찾고 시간과 나열 기호는 보존한다',()=>{
-  const text='관측 기록: 오후 12:30에 별과 달 · 행성을 본다. · 성격: 친절함 · 말투: 존댓말';
-  assert.equal(w.quickView({text,source:'공개 소개'}).excerpt,'친절함');
-  assert.deepEqual(plain(w.sections(text))[0],{label:'관측 기록',body:'오후 12:30에 별과 달 · 행성을 본다.'});
+test('낯선 복합 제목의 한 줄은 구분자와 관계없이 원문으로 유지한다', () => {
+  for (const sep of [' ', ' · ', ' • ', ' | ', '·']) {
+    for (const head of ['동생 정보: 17살', '관측 기록: 오후 12:30에 별과 달 · 행성을 본다.', '동생의 성격: 조용함']) {
+      const text = head + sep + '성격: 친절함';
+      const preview = w.quickView({text, source:'공개 소개'});
+      assert.equal(preview.label, '원문', text);
+      assert.equal(preview.excerpt, text);
+      assert.equal(w.sections(text).length, 1);
+    }
+  }
+});
+test('일반 항목과 다음 줄에 명시된 성격은 기존대로 발췌한다', () => {
+  for (const text of [
+    '이름: 한유진 나이: 21살 성격: 활발함 직업: 대학생',
+    '동생 정보: 17살 · 성격: 내성적\n성격: 활발함',
+    '기본 정보: 21살 · 성격: 활발함',
+  ]) {
+    assert.equal(w.quickView({text, source:'공개 소개'}).excerpt, '활발함', text);
+  }
 });
 test('낯선 대상의 나이 다음 문장은 제목을 잃지 않고 본인 기본 정보는 발췌한다',()=>{
   const preview = label=>w.quickView({source:'공개 소개',text:label+': 17살\n낯을 많이 가리고 말수가 적다.'});

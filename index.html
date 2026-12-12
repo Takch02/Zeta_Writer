@@ -908,12 +908,9 @@ footer {
 			const compound = /^([\p{L}\d][\p{L}\d ·/／&_-]{0,38}?)\s*[:：]\s*(.*)$/u.exec(stripped);
 			const fields = [...stripped.matchAll(field)].filter((m) => /\p{L}/u.test(m[1]));
 			const prefix = fields[0]?.index ? stripped.slice(0, fields[0].index).trim() : "";
-			if (compound && (!fields.length || prefix && !metadata(prefix, ""))) {
-				const body = compound[2];
-				const following = [...body.matchAll(field)].filter((m) => m.index > 0 && /\p{L}/u.test(m[1]) && (heading.test(m[1]) || /[·•|]\s*$/u.test(body.slice(0, m.index + 1))));
-				add(compound[1], body.slice(0, following[0]?.index));
-				following.forEach((m, i) => add(m[1], body.slice(m.index + m[0].length, following[i + 1]?.index)));
-			} else if (fields.length) {
+			const unknownCompound = compound && /\s/u.test(compound[1]) && !heading.test(canonicalTitle(compound[1]));
+			if (compound && (!fields.length || prefix && !metadata(prefix, "") || !prefix && unknownCompound)) add(compound[1], compound[2]);
+			else if (fields.length) {
 				if (fields[0].index) add("", stripped.slice(0, fields[0].index).replace(/[·•|]\s*$/u, ""));
 				fields.forEach((m, i) => add(m[1], stripped.slice(m.index + m[0].length, fields[i + 1]?.index)));
 			} else {

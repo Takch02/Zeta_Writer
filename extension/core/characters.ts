@@ -238,18 +238,12 @@ function sections(text: string, headings: number[] = []) {
     const compound = /^([\p{L}\d][\p{L}\d ·/／&_-]{0,38}?)\s*[:：]\s*(.*)$/u.exec(stripped);
     const fields = [...stripped.matchAll(field)].filter(m => /\p{L}/u.test(m[1]));
     const prefix = fields[0]?.index ? stripped.slice(0, fields[0].index).trim() : '';
-    if (compound && (!fields.length || (prefix && !metadata(prefix, '')))) {
-      // Keep the entire first heading, then scan only its value. A clock
-      // such as 12:30 is not a new field.
-      const body = compound[2];
-      const following = [...body.matchAll(field)].filter(m =>
-        m.index > 0 && /\p{L}/u.test(m[1]) &&
-        (heading.test(m[1]) || /[·•|]\s*$/u.test(body.slice(0, m.index + 1))),
-      );
-      add(compound[1], body.slice(0, following[0]?.index));
-      following.forEach((m, i) =>
-        add(m[1], body.slice(m.index + m[0].length, following[i + 1]?.index)),
-      );
+    // A separator inside an unfamiliar compound heading's value does not
+    // tell us whether the following traits still describe the same person.
+    const unknownCompound = compound && /\s/u.test(compound[1]) &&
+      !heading.test(canonicalTitle(compound[1]));
+    if (compound && (!fields.length || (prefix && !metadata(prefix, '')) || (!prefix && unknownCompound))) {
+      add(compound[1], compound[2]);
     } else if (fields.length) {
       if (fields[0].index) add('', stripped.slice(0, fields[0].index).replace(/[·•|]\s*$/u, ''));
       fields.forEach((m, i) =>
