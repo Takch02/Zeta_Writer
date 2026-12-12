@@ -9,7 +9,7 @@
 | Tab으로 지문 넣기 | [키 이벤트](extension/ui/view.ts) → [actionEdit](extension/core/writing.ts) → [applyEdit](extension/content/editor.ts) |
 | /한결로 소개 보기 | [isLookupKey](extension/core/writing.ts) → [renderRows](extension/ui/character-panel.ts) → [directMatch](extension/core/characters.ts) |
 | Esc로 초안에 복귀 | [도감 닫기](extension/ui/character-panel.ts) → [returnToChat과 focusChat](extension/ui/view.ts) |
-| Ctrl + Enter로 진행 | [키 조합과 빈 입력 확인](extension/ui/view.ts) → [advanceButton](extension/content/editor.ts) |
+| 빈 곳에서 Enter로 복귀 | [키를 뗄 때까지 대기](extension/content/navigation.ts) → [입력창 확인](extension/content/mount.ts) |
 | 인물 기록 삭제 | [팝업](extension/popup/popup.ts) → [메시지](extension/messaging.ts) → [워커](extension/background/worker.ts) |
 
 ## TypeScript 전환 이유
@@ -78,15 +78,13 @@ Node.js 22.12 이상을 권장한다. 처음에는 `npm ci`를 실행한다. 이
 
 실제 사용 중 Ctrl+Enter로 대사 없이 진행하는 기능은 자주 쓰였지만 가끔 채팅창을 다시 클릭해야 했다. 발생 직전의 동작은 특정하지 못했다. 모의 화면에서 전송 도중 입력창을 비활성화하거나 새 입력창으로 교체하자 이전 버전은 도구만 다시 표시하고 초점을 돌려주지 않았다.
 
-확장 화면이 사라졌다 다시 붙어도 복귀할 수 있도록 content/mount.ts에서 방 ID와 유효 시간을 관리한다. Enter 전송 또는 Ctrl+Enter 진행 후 8초, 도감을 닫고 돌아온 뒤 650ms 안에 포커스가 사라지면 같은 방인지 다시 확인한다. 입력창이 보이고 다른 곳에 초점이 없을 때 한 번만 복귀한다. 다른 키 입력, 클릭, 탭 전환, 다른 편집창으로의 이동은 복귀 요청을 취소한다. 초안을 복사하거나 키 입력을 재전송하지 않는다.
+확장 화면이 사라졌다 다시 붙어도 복귀할 수 있도록 content/mount.ts에서 방 ID와 유효 시간을 관리한다. Enter로 대사를 전송한 후 8초, 도감을 닫고 돌아온 뒤 650ms 안에 포커스가 사라지면 같은 방인지 다시 확인한다. 입력창이 보이고 다른 곳에 초점이 없을 때 한 번만 복귀한다. 다른 키 입력, 클릭, 탭 전환, 다른 편집창으로의 이동은 복귀 요청을 취소한다. 초안을 복사하거나 키 입력을 재전송하지 않는다.
 
 ## 1.6.4에서 동작에 따라 키를 다르게 정한 이유
 
 인물은 대사를 쓰다가 자주 확인한다. 1.6.3의 Ctrl+/는 두 키가 필요하다는 피드백이 있었다. 일반적인 한글 자판에서 #은 Shift를 함께 누른다. /는 한 번에 입력할 수 있어서 맨 앞이나 공백 뒤의 /로 검색을 열고, 두 번 누르면 문자 하나를 삽입하도록 했다. 단어 중간이나 선택 범위를 유지하려는 경우에는 Ctrl+/도 쓸 수 있다.
 
-진행은 실제 대화에 영향을 주므로 Ctrl+Enter 조합을 택했다. AI 대사 추천은 무료 사용 횟수가 제한된다는 사용자 피드백을 반영해 방향키에 연결하지 않았다. 일반 채팅에서는 커서를 옮기고 도감에서는 검색 결과나 본문을 읽는 데 방향키를 쓴다.
-
-2026년 12월 11일 제타 웹에서 빈 입력창에 표시된 ▶의 이름이 Send이고 추천 버튼이 Suggested replies인 것을 확인했다. content/editor.ts의 advanceButton은 같은 입력 영역에 chat-send-button이 하나 있고 이름이 Send인지, 버튼이 가려지거나 비활성화되지 않았는지 확인한다. ui/view.ts에서 한글 조합과 반복 입력, 합성 이벤트, 비어 있지 않은 초안을 제외하고 800ms 안의 재실행을 막는다. 버튼을 식별하지 못하면 주변 버튼을 대신 누르지 않는다. 실제 계정에서 진행 요청은 보내지 않았다.
+처음에는 Ctrl+Enter로 진행 버튼을 누르도록 구현했다. 직접 플레이하면서 빈 입력창에서 Enter만으로 진행할 수 있음을 확인해 1.7.2에서 별도 단축키와 버튼 클릭 코드를 제거했다. AI 추천은 무료 사용 횟수를 소모할 수 있어 단축키에 연결하지 않았다.
 
 ## 1.6.3에서 인물 검색 단축키를 바꾼 이유
 

@@ -6,7 +6,6 @@ import { sendToWorker } from '../messaging';
     enabled: true,
     tab: true,
     shortcuts: true,
-    advance: true,
     hover: true,
     profiles: true,
   });

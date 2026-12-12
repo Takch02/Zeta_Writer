@@ -83,34 +83,6 @@ function anchor(input: HTMLTextAreaElement) {
       return row;
   }
 }
-// The blank composer's play icon is the native Send button. Never rely on
-// button order or fall back to the adjacent Suggested replies control.
-function advanceButton(input: HTMLTextAreaElement) {
-  if (
-    !input.isConnected ||
-    input.disabled ||
-    input.readOnly ||
-    input.value !== '' ||
-    document.activeElement !== input
-  )
-    return;
-  const box = input.closest('[data-testid="composer-input-box"]');
-  if (!box || box.querySelectorAll('textarea').length !== 1) return;
-  const buttons = box.querySelectorAll<HTMLButtonElement>('button[data-testid="chat-send-button"]');
-  if (buttons.length !== 1) return;
-  const button = buttons[0];
-  if (
-    button.getAttribute('aria-label') !== 'Send' ||
-    button.disabled ||
-    button.getAttribute('aria-disabled') === 'true' ||
-    button.getAttribute('aria-busy') === 'true'
-  )
-    return;
-  const rect = button.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  const visible = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-  if (visible && button.contains(visible)) return button;
-}
 function applyEdit(input: HTMLTextAreaElement, edit: Edit | null) {
   if (!input.isConnected || input.disabled || input.readOnly) return '입력창을 다시 확인해 주세요.';
   if (!edit) return '일반 문장이나 지문 한 개를 통째로 선택해 주세요.';
@@ -139,4 +111,4 @@ function applyEdit(input: HTMLTextAreaElement, edit: Edit | null) {
   input.setSelectionRange(start, end);
 }
 
-export { findInput, speakers, speakerRows, anchor, advanceButton, applyEdit };
+export { findInput, speakers, speakerRows, anchor, applyEdit };

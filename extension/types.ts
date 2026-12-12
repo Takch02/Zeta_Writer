@@ -30,7 +30,6 @@ export interface RoomContext {
 export interface WriterOptions {
   tab: boolean;
   shortcuts: boolean;
-  advance: boolean;
   hover: boolean;
   cards: Card[];
   player?: Player | null;

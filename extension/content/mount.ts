@@ -30,7 +30,6 @@ import { mount } from '../ui/view';
     enabled: true,
     tab: true,
     shortcuts: true,
-    advance: true,
     hover: true,
   };
   let instance: ReturnType<typeof mount> | null = null,

@@ -86,7 +86,6 @@ function reset() {
   writer = mount(input, {
     tab: true,
     shortcuts: true,
-    advance: true,
     hover: true,
     player: {
       name: '서하',
@@ -169,7 +168,7 @@ function send() {
   input.focus();
   log.scrollTop = log.scrollHeight;
 }
-sendButton.onclick = () => {
+function playScene() {
   if (input.value) return send();
   if (sceneIndex < nextScene.length) {
     const row = document.createElement('p');
@@ -178,14 +177,13 @@ sendButton.onclick = () => {
     log.append(row);
     log.scrollTop = log.scrollHeight;
     syncButton();
-    writer.options.advance = sceneIndex < nextScene.length;
-    writer.redraw();
   }
   input.focus({ preventScroll: true });
-};
+}
+sendButton.onclick = playScene;
 input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+  if (e.key === 'Enter' && !e.defaultPrevented && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing && e.keyCode !== 229) {
     e.preventDefault();
-    send();
+    if (!e.repeat) playScene();
   }
 });
