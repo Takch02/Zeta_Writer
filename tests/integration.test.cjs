@@ -939,6 +939,23 @@ test('모호한 소개를 누르면 항목표로 바꾸지 않고 원래 표시�
   assert.equal(original.querySelectorAll('.source-bullet').length,2);
   assert.equal(original.children[4].tag,'span');
 });
+test('원문 상세는 빈 줄을 표시용으로만 접고 제목과 목록의 원래 위치를 유지한다', async () => {
+  const { chrome, update, button, root } = await mounted();
+  const text = '정보\n\n실명: 한별하\n  \n\n활동명: 샛별\n\n성격과 말투\n\n꼼꼼함, 존댓말';
+  const card = { name:'별하', text, layout:{bold:[0,7],list:[2,5,9]}, headings:[0,7] };
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x',cards:[card]}];
+  await update();
+  button('등장인물 목록').click();
+  const entry = button('별하 소개 보기');
+  assert.equal(entry.querySelector('.excerpt').textContent, '꼼꼼함, 존댓말');
+  entry.click();
+  const lines = root().querySelector('.source-lines');
+  assert.equal(lines.children.map(row => row.textContent).join('\n'), text);
+  assert.equal(lines.querySelectorAll('.source-empty').length, 5);
+  assert.deepEqual(lines.querySelectorAll('.source-bullet').map(e=>e.textContent),
+    ['실명: 한별하','활동명: 샛별','꼼꼼함, 존댓말']);
+  assert.equal(lines.children[7].tag, 'strong');
+});
 test('같은 성격의 두 인물은 명시된 짧은 역할로 구분한다', async () => {
   const { chrome, update, button } = await mounted();
   const cards = [{name:'별하',text:'성격: 차분함\n직업: 선생님'},{name:'수원',text:'성격: 차분함\n역할: 천문부 부장'}];

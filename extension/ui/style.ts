@@ -70,9 +70,16 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 .part.stacked{grid-template-columns:minmax(0,1fr);gap:4px}
 .part.stacked .term{padding-top:0;word-break:keep-all}
 .description,.original{white-space:pre-wrap}
-.original{line-height:1.85}
+.original{line-height:1.55}
+.original.source-lines{white-space:normal}
+.source-lines>*{display:block;white-space:pre-wrap}
+.source-lines>.source-empty{display:none}
+.source-empty+*{margin-top:8px}
+.source-lines>.source-bullet{margin-top:3px;padding-inline-start:1em;position:relative}
+.source-lines>strong:not(.source-bullet){margin:12px 0 5px}
+.source-lines>:first-child{margin-top:0}
 .original strong{color:var(--active);font-weight:700}
-.source-bullet::before{content:'• ';color:var(--active)}
+.source-bullet::before{position:absolute;inset-inline-start:0;content:'• ';color:var(--active)}
 .bullets{margin:0;padding-inline-start:1.2em;list-style:disc}
 .bullet::marker{color:var(--active)}
 .bullet+.bullet{margin-top:4px}

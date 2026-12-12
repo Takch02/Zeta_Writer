@@ -36,15 +36,16 @@ interface Menu {
 // Keep the search field, reading position and selected card local to one panel.
 // Recreate only text and whole-line formatting, never page HTML.
 function originalText(item: Card) {
-  if (!item.layout) return el('div', 'original', item.text);
-  const original = el('div', 'original');
+  if (!item.layout) return el('div', 'description original', item.text);
+  // Keep source line indices and text intact. Only the reader collapses blank lines.
+  const original = el('div', 'description original source-lines');
   const bold = new Set(item.layout.bold);
   const list = new Set(item.layout.list);
   item.text.split('\n').forEach((line, index) => {
     if (index) original.append('\n');
     const row = el(
       bold.has(index) ? 'strong' : 'span',
-      list.has(index) ? 'source-bullet' : '',
+      !line.trim() ? 'source-empty' : list.has(index) ? 'source-bullet' : '',
       line,
     );
     original.append(row);
@@ -135,9 +136,7 @@ function createCharacterPanel({
       }
       body.append(formatted);
     } else {
-      const original = originalText(item);
-      original.className = 'description original';
-      body.append(original);
+      body.append(originalText(item));
     }
     return body;
   }
