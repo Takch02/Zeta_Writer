@@ -7,20 +7,39 @@ import { mount } from '../ui/view';
 
 (() => {
   if (window !== top && location.hostname !== 'frame.pingpong.ai') return;
-  let enteredRoom = '';
+  // A remount drops only the old element. Completion and user cancellation
+  // belong to the room, and survive replacements of its composer.
+  let entry: { room: string; state: 'waiting' | 'focused' | 'cancelled' } | undefined;
   let pendingFocus: HTMLTextAreaElement | undefined;
-  function cancelEntry() { pendingFocus = undefined; }
+  let visibility: IntersectionObserver | undefined;
+  let retries: number[] = [];
+  function detachEntry() {
+    pendingFocus = undefined;
+    visibility?.disconnect();
+    visibility = undefined;
+    retries.forEach(id => clearTimeout(id));
+    retries = [];
+  }
+  function cancelEntry() {
+    if (entry?.state === 'waiting') entry.state = 'cancelled';
+    detachEntry();
+  }
+  function signalReady() {
+    if (pendingFocus?.isConnected && !document.hidden)
+      window.top?.postMessage('zw:composer-ready', 'https://zeta-ai.io');
+  }
   function requestEntryFocus(input: HTMLTextAreaElement) {
-    if (enteredRoom === roomId || window === top) return;
-    enteredRoom = roomId;
+    if (window === top) return;
+    if (entry?.room !== roomId) entry = { room: roomId, state: 'waiting' };
+    if (entry.state !== 'waiting') return;
     pendingFocus = input;
-    // A preloaded scene can become visible shortly after the composer mounts.
-    function ready() {
-      if (pendingFocus === input && input.isConnected)
-        window.top?.postMessage?.('zw:composer-ready', 'https://zeta-ai.io');
-    }
-    ready();
-    if (window.top) for (const delay of [120, 400, 900]) setTimeout(ready, delay);
+    // Intersection changes also cover a preloaded iframe entering the viewport.
+    visibility = new IntersectionObserver(records => {
+      if (pendingFocus === input && records.some(r => r.isIntersecting)) signalReady();
+    });
+    visibility.observe(input);
+    signalReady();
+    if (window.top) retries = [120, 400, 900].map(delay => setTimeout(signalReady, delay));
   }
   document.addEventListener('pointerdown', cancelEntry, true);
   document.addEventListener('keydown', cancelEntry, true);
@@ -107,10 +126,15 @@ import { mount } from '../ui/view';
       if (event.data === 'zw:restore-composer') return restoreComposer();
       if (event.data === 'zw:focus-composer' && pendingFocus) {
         const input = pendingFocus;
-        if (instance?.input !== input || document.activeElement !== document.body) return;
-        resume = { room: roomId, until: Date.now() + 500 };
-        resumeIfIdle(input, true);
-        if (document.activeElement === instance.input) cancelEntry();
+        if (instance?.input !== input || !input.isConnected || entry?.room !== roomId) return;
+        if (document.activeElement === document.body && canRestore() && !overlayOpen()) {
+          resume = { room: roomId, until: Date.now() + 500 };
+          resumeIfIdle(input, true);
+        }
+        if (document.activeElement === input) {
+          entry.state = 'focused';
+          detachEntry();
+        }
         return;
       }
       if (event.data !== dismiss) return;
@@ -141,7 +165,7 @@ import { mount } from '../ui/view';
   document.addEventListener('visibilitychange', cancelResume);
 
   function clear() {
-    cancelEntry();
+    detachEntry();
     instance?.destroy();
     instance = null;
     roomId = '';
@@ -267,7 +291,10 @@ import { mount } from '../ui/view';
       inspect(true);
   });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) inspect(true);
+    if (!document.hidden) {
+      signalReady();
+      inspect(true);
+    }
   });
   window.addEventListener('pageshow', () => inspect(true));
   window.addEventListener('focus', () => inspect(true));

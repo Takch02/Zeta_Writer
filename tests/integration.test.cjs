@@ -209,7 +209,7 @@ class Element {
 }
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const lookup = (key, extra = {}) => key('/', {code:'Slash', ...extra});
-async function mounted(failSettings = false) {
+async function mounted(failSettings = false, entry = false) {
   const doc = new Element('doc'),
     body = new Element('body'),
     box = new Element('box'),
@@ -247,6 +247,14 @@ async function mounted(failSettings = false) {
   let observe, mutateComposer;
   const frame = new Element('window');
   const parentWindow = {};
+  if (entry) {
+    input.blur();
+    frame.top = parentWindow;
+    parentWindow.requests = 0;
+    parentWindow.postMessage = data => {
+      if (data === 'zw:composer-ready') parentWindow.requests++;
+    };
+  }
   const context = vm.createContext({
     innerHeight: 720,
     innerWidth: 480,
@@ -257,6 +265,11 @@ async function mounted(failSettings = false) {
     document: doc,
     top: parentWindow,
     window: frame,
+    IntersectionObserver: class {
+      constructor(fn) { this.fn = fn; }
+      observe(node) { frame.reveal = () => this.fn([{target:node, isIntersecting:true}]); }
+      disconnect() { frame.reveal = null; }
+    },
     HTMLTextAreaElement: Element,
     InputEvent: class {
       constructor(type) {
@@ -1778,4 +1791,52 @@ test('외부 여백에서 보낸 복귀 요청은 제타에서만 허용하며 �
   doc.activeElement = doc.body;
   restore(outer.origin);
   assert.ok(doc.activeElement === input);
+});
+
+function confirmEntry({frame,parentWindow}) {
+  frame.dispatchEvent({type:'message',source:parentWindow,origin:outer.origin,data:'zw:focus-composer'});
+}
+async function replaceInput(app) {
+  const previous = app.input;
+  const next = app.doc.createElement('textarea');
+  next.placeholder = previous.placeholder;
+  previous.parentElement.append(next);
+  previous.blur();
+  previous.remove();
+  app.input = next;
+  focusFixture(app);
+  await app.update();
+  return next;
+}
+test('입장 응답 전 입력창 교체는 재요청하고 성공 후 교체는 초점을 가져오지 않는다',async()=>{
+  const app = await mounted(false,true);
+  const next = await replaceInput(app);
+  assert.equal(app.parentWindow.requests,2);
+  confirmEntry(app);
+  assert.ok(app.doc.activeElement === next);
+  await replaceInput(app);
+  confirmEntry(app);
+  assert.ok(app.doc.activeElement === app.doc.body);
+  assert.equal(app.parentWindow.requests,2);
+});
+test('입장 중 사용자가 클릭하거나 키를 누르면 입력창 교체 후에도 자동 초점을 취소한다',async()=>{
+  for (const type of ['keydown','pointerdown']) {
+    const app = await mounted(false,true);
+    app.doc.dispatchEvent({type,key:'Tab'});
+    await replaceInput(app);
+    confirmEntry(app);
+    assert.equal(app.parentWindow.requests,1);
+    assert.ok(app.doc.activeElement === app.doc.body);
+  }
+});
+test('초기 재시도가 끝난 뒤 채팅 프레임이 표시되면 다시 요청하고 성공 시 관찰을 멈춘다',async()=>{
+  const app = await mounted(false,true);
+  focusFixture(app);
+  await new Promise(resolve=>setTimeout(resolve,980));
+  const before = app.parentWindow.requests;
+  app.frame.reveal?.();
+  assert.ok(app.parentWindow.requests > before);
+  confirmEntry(app);
+  assert.ok(app.doc.activeElement === app.input);
+  assert.equal(app.frame.reveal,null);
 });
