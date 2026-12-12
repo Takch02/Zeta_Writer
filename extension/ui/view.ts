@@ -457,6 +457,7 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
   redraw();
   return {
     host,
+    panelOpen: () => reader.isOpen,
     lookup: (name: string) => reader.open(true, name),
     refresh,
     input,

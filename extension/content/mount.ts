@@ -1,3 +1,4 @@
+import { onIdleEnter, overlayOpen } from './navigation';
 import type { WriterOptions } from '../types';
 import { settings } from '../storage';
 import { sendToWorker } from '../messaging';
@@ -93,8 +94,18 @@ import { mount } from '../ui/view';
       }
     }, true);
   } else if (window !== top) {
+    const canRestore = () => !!instance && !instance.panelOpen() &&
+      !instance.input.disabled && !instance.input.readOnly && instance.input.isConnected;
+    function restoreComposer() {
+      if (!instance || !canRestore() || overlayOpen()) return;
+      cancelEntry();
+      resume = { room: roomId, until: Date.now() + 500 };
+      resumeIfIdle(instance.input, true);
+    }
+    onIdleEnter(canRestore, restoreComposer);
     window.addEventListener('message', (event) => {
       if (event.source !== top || event.origin !== 'https://zeta-ai.io') return;
+      if (event.data === 'zw:restore-composer') return restoreComposer();
       if (event.data === 'zw:focus-composer' && pendingFocus) {
         const input = pendingFocus;
         if (instance?.input !== input || document.activeElement !== document.body) return;

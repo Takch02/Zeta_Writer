@@ -1758,7 +1758,7 @@ test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입�
   let signals = 0;
   const scene = Object.assign(new Element('iframe'), {
     doc, contentWindow:{postMessage(data,origin){
-      assert.equal(data,'zw:focus-composer');
+      assert.equal(data,signals === 0 ? 'zw:focus-composer' : 'zw:restore-composer');
       assert.equal(origin,frame.origin);
       signals++;
     }},
@@ -1775,6 +1775,12 @@ test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입�
   doc.elementFromPoint = () => scene;
   ready();
   assert.equal(signals,1);
+  doc.activeElement = doc.body;
+  assert.ok(press('Enter').prevented);
+  assert.equal(signals,1);
+  assert.ok(press('Enter','keyup').prevented);
+  assert.equal(signals,2);
+  assert.ok(doc.activeElement === scene);
   const request = room => receive({type:'roomBack',room},{},()=>{});
   request('c');
   request('a');
@@ -1827,4 +1833,40 @@ test('입장 자동 초점은 상위 제타 페이지 확인 후 한 번만 적�
   input.blur();
   signal(outer.origin);
   assert.ok(doc.activeElement === doc.body);
+});
+
+test('빈 곳에서 Enter를 떼면 초안과 커서 위치를 유지하고 다음 Enter는 제타에 맡긴다', async () => {
+  const app = await mounted();
+  const {doc,input,key,type} = app;
+  focusFixture(app);
+  type('작성 중');
+  input.setSelectionRange(1,1);
+  input.blur();
+  const press = extra => key('Enter',{target:doc.body,isTrusted:true,...extra});
+  assert.ok(!press({ctrlKey:true}).prevented);
+  assert.ok(!press({isComposing:true}).prevented);
+  assert.ok(press().prevented);
+  assert.ok(press({repeat:true}).prevented);
+  assert.ok(doc.activeElement === doc.body);
+  assert.ok(press({type:'keyup'}).prevented);
+  assert.ok(doc.activeElement === input);
+  assert.equal(input.value,'작성 중');
+  assert.equal(input.selectionStart,1);
+  assert.ok(!key('Enter',{isTrusted:true}).prevented);
+});
+
+test('외부 여백에서 보낸 복귀 요청은 제타에서만 허용하며 다른 입력란을 보호한다', async () => {
+  const app = await mounted();
+  const {doc,input,frame,parentWindow} = app;
+  focusFixture(app);
+  input.blur();
+  const restore = origin => frame.dispatchEvent({type:'message',source:parentWindow,origin,data:'zw:restore-composer'});
+  restore('https://example.com');
+  assert.ok(doc.activeElement === doc.body);
+  const search = doc.activeElement = new Element('input');
+  restore(outer.origin);
+  assert.ok(doc.activeElement === search);
+  doc.activeElement = doc.body;
+  restore(outer.origin);
+  assert.ok(doc.activeElement === input);
 });

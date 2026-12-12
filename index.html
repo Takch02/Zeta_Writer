@@ -458,7 +458,7 @@ footer {
 <main>
   <section class="hero">
     <div class="copy">
-      <small class="tag"><i></i> CHROME EXTENSION　/　v1.7.0</small>
+      <small class="tag"><i></i> CHROME EXTENSION　/　v1.7.1</small>
       <h1>하고 싶은 말에<br><em>표정</em>을 더해요.</h1>
       <p>대사 사이에 지문을 넣고, 낯선 이름은 그 자리에서 확인하세요. 제타 웹에서 쓰는 작은 채팅 도구예요.</p>
       <div class="guide"><div class="caption">직접 해보기 <small id="step">0 / 3</small></div>
@@ -510,7 +510,7 @@ footer {
   <section class="info" id="tips"><small>02　/　PLAY</small><h2>직접 쓰면서 익히기</h2>
     <dl><dt>Tab</dt><dd>커서 자리에 <code>**</code>를 넣고 그 사이에서 써요. 내용을 쓰고 바로 Enter로 보내거나 Tab으로 한 칸 띄워 대사를 이어요. 비어 있을 때 Tab이나 Backspace로 취소해요.</dd>
     <dt>드래그 + Tab</dt><dd>문장을 드래그하고 Tab을 누르거나 <code>*지문*</code> 버튼을 누르면 선택한 부분을 별표로 감싸요. 이미 지문인 <code>*살짝 웃으며*</code>에서 <code>살짝 웃으며</code>만 선택해도, 양쪽 별표까지 선택해도 같은 방법으로 별표만 뺄 수 있어요.</dd>
-    <dt>대화방 이동</dt><dd>제타 웹 대화 목록에서 ↑ ↓로 방을 고르고 Enter로 들어가 바로 입력하세요. Esc로 돌아가요. 도감이 열려 있으면 먼저 닫고, 초안이 있으면 한 번 더 눌러야 이동해요.</dd>
+    <dt>대화방 이동</dt><dd>제타 웹 대화 목록에서 ↑ ↓로 방을 고르고 Enter로 들어가 바로 입력하세요. 빈 곳을 클릭했다면 Enter로 입력창에 돌아와요. Esc로 돌아가요. 도감이 열려 있으면 먼저 닫고, 초안이 있으면 한 번 더 눌러야 이동해요.</dd>
     <dt>내 설정</dt><dd>같은 방에서는 마지막으로 확인한 내 프로필이 자동으로 연결돼요. 처음에는 내가 보낸 메시지에서 이름을 찾아요. 소개가 없거나 바뀌었다면 ‘대화 프로필’을 한 번 열어 주세요. 체험방에서는 서하로 연습해요. 빈 입력창에서 /나를 입력하면 내 설정이 바로 열려요.</dd>
     <dt>인물 자동 등록</dt><dd>대화 중 아바타나 화자 이름표에서 읽은 이름을 방별로 모아요. 새로 감지된 사람은 ‘새 인물’로 표시하고, 소개를 열면 표시가 사라져요. 지문에서만 언급한 이름은 추가하지 않아요. 스크롤해서 이전 대화가 사라져도 이번 브라우저 세션 동안 이름이 남아요. 체험방은 예시 소개 다섯 개로 시작해요. ‘여섯 번째 인물 등장’을 눌러 새 이름이 등록되는 모습을 볼 수 있어요.</dd>
     <dt>/ 이름 검색</dt><dd>빈 입력창이나 공백 뒤에서 <code>/한결</code>을 입력해 보세요. 이름이나 실명, 활동명이 한 명과 정확히 일치하면 소개가 바로 열려요. ‘부장’처럼 일부만 입력했을 때는 ↑ ↓로 고르고 Enter를 눌러요. 단어 중간에서는 Ctrl + /로 열 수 있어요.</dd>
@@ -2028,6 +2028,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 		redraw();
 		return {
 			host,
+			panelOpen: () => reader.isOpen,
 			lookup: (name) => reader.open(true, name),
 			refresh,
 			input,

@@ -15,6 +15,42 @@ export function overlayOpen() {
   );
 }
 
+// Wait for release so the same Enter cannot submit a draft, even on key repeat.
+export function onIdleEnter(available: () => boolean, focus: () => void) {
+  let pending = false;
+  const cancel = () => { pending = false; };
+  window.addEventListener('blur', cancel);
+  document.addEventListener('pointerdown', cancel, true);
+  document.addEventListener('focusin', cancel, true);
+  function handle(e: KeyboardEvent) {
+    const release = e.type === 'keyup';
+    if (release && (e.key !== 'Enter' || !pending)) return;
+    if (e.key !== 'Enter' || !plainKey(e) || !chrome.runtime?.id ||
+        document.activeElement !== document.body || document.body.isContentEditable ||
+        document.hidden || !available() || overlayOpen()) return cancel();
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!release) {
+      if (!e.repeat) pending = true;
+      return;
+    }
+    cancel();
+    focus();
+  }
+  document.addEventListener('keydown', handle, true);
+  document.addEventListener('keyup', handle, true);
+}
+
+function visibleScene(source?: MessageEventSource | null) {
+  return [...document.querySelectorAll<HTMLIFrameElement>('iframe[name^="zeta-scene-"]')]
+    .find((scene) => {
+      if (source !== undefined && scene.contentWindow !== source) return false;
+      const r = scene.getBoundingClientRect();
+      return r.width && r.height &&
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === scene;
+    });
+}
+
 // Use the site's links in visual list order. Adjacent pin and leave buttons are excluded.
 export function roomLinks() {
   const prefix = location.pathname.replace(/\/$/, '') + '/';
@@ -90,14 +126,20 @@ export function installNavigation() {
   window.addEventListener('message', (e) => {
     if (!enabled || e.origin !== frameOrigin || e.data !== 'zw:composer-ready' ||
         !roomPath.test(location.pathname) || document.hidden || !document.hasFocus() || overlayOpen()) return;
-    const scene = [...document.querySelectorAll<HTMLIFrameElement>('iframe[name^="zeta-scene-"]')]
-      .find((frame) => frame.contentWindow === e.source);
+    const scene = visibleScene(e.source);
     if (!scene || (document.activeElement !== document.body && document.activeElement !== scene)) return;
-    const r = scene.getBoundingClientRect();
-    if (!r.width || !r.height || document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== scene) return;
     scene.focus({ preventScroll: true });
     scene.contentWindow?.postMessage('zw:focus-composer', frameOrigin);
   });
+
+  onIdleEnter(
+    () => enabled && roomPath.test(location.pathname) && !!visibleScene(),
+    () => {
+      const scene = visibleScene();
+      scene?.focus({ preventScroll: true });
+      scene?.contentWindow?.postMessage('zw:restore-composer', frameOrigin);
+    },
+  );
 
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     if (message.type !== 'roomBack') return;
