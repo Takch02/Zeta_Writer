@@ -458,7 +458,7 @@ footer {
 <main>
   <section class="hero">
     <div class="copy">
-      <small class="tag"><i></i> CHROME EXTENSION　/　v1.6.12</small>
+      <small class="tag"><i></i> CHROME EXTENSION　/　v1.6.13</small>
       <h1>하고 싶은 말에<br><em>표정</em>을 더해요.</h1>
       <p>대사 사이에 지문을 넣고, 낯선 이름은 그 자리에서 확인하세요. 제타 웹에서 쓰는 작은 채팅 도구예요.</p>
       <div class="guide"><div class="caption">직접 해보기 <small id="step">0 / 3</small></div>
@@ -768,6 +768,7 @@ footer {
 		["말투"],
 		[
 			"소속",
+			"소속 및 신분",
 			"학교",
 			"문파"
 		]
@@ -875,7 +876,7 @@ footer {
 			}
 			const afterGap = gap;
 			gap = false;
-			const stripped = line.replace(/^(?:#{1,6}\s*|[-•·]\s+)/u, "");
+			const stripped = /^[-–—•·‣]/u.test(line) && colonTitle.test(line.slice(1)) ? line.slice(1) : line.replace(/^(?:#{1,6}\s*|[-•·]\s+)/u, "");
 			const title = marked.exec(stripped) || heading.exec(stripped);
 			if (title) {
 				add(title[1], title[2] || "");

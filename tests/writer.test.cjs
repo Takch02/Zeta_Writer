@@ -681,3 +681,26 @@ test('이전 방의 늦은 응답이 새 방의 확인을 덮지 않는다',asyn
   channel.submit('new','new');
   assert.equal(count,2);
 });
+
+test('붙여 쓴 글머리의 이름 대신 성격을 발췌하고 복합 제목을 유지한다', () => {
+  const text = [
+    '-이름: 가람(佳藍)', '-성별: 여성', '-별호: 별빛',
+    '-소속 및 신분: 관측반 반장', '-성격: 낮에는 엄격하지만 사석에서는 장난기가 많다.',
+    '-외모: 흑발', '■활동상세\n-별자리 관측(초급)\n매일 기록한다.',
+  ].join('\n\n');
+  const card = {name:'가람', source:'공개 소개', text};
+  assert.equal(w.quickView(card).label, '성격');
+  assert.equal(w.quickView(card).excerpt, '낮에는 엄격하지만 사석에서는 장난기가 많다.');
+  assert.equal(w.sections(text)[3].label, '소속 및 신분');
+  assert.ok(w.sections(text).some(p => p.body.includes('-별자리 관측(초급)')));
+  assert.equal(w.readerSections(card).length, 0);
+});
+
+test('붙인 글머리 뒤 전각 콜론은 읽고 음수와 일반 목록은 보존한다', () => {
+  for (const prefix of ['-', '–', '—', '•', '·', '‣', '- ']) {
+    const text = prefix+'이름：가람\n'+prefix+'성격：차분함';
+    assert.equal(w.quickView({text,source:'공개 소개'}).excerpt, '차분함');
+  }
+  const raw = '-10도\n-산책(오후)\n-가벼운 인사\nA-B';
+  assert.deepEqual(plain(w.sections(raw)), [{label:'',body:raw}]);
+});

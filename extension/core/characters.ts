@@ -26,7 +26,7 @@ const priority = [
   ['나와의 관계', '유저와의 관계'],
   ['특징', '특이사항', '특이 사항'],
   ['말투'],
-  ['소속', '학교', '문파'],
+  ['소속', '소속 및 신분', '학교', '문파'],
 ];
 const known = [
   ...priority.flat(),
@@ -188,7 +188,9 @@ function sections(text: string, headings: number[] = []) {
     }
     const afterGap = gap;
     gap = false;
-    const stripped = line.replace(/^(?:#{1,6}\s*|[-•·]\s+)/u, '');
+    // Accept "-성격:" without interpreting ordinary list items or negative numbers as fields.
+    const compact = /^[-–—•·‣]/u.test(line) && colonTitle.test(line.slice(1));
+    const stripped = compact ? line.slice(1) : line.replace(/^(?:#{1,6}\s*|[-•·]\s+)/u, '');
     const title = marked.exec(stripped) || heading.exec(stripped);
     if (title) {
       add(title[1], title[2] || '');
