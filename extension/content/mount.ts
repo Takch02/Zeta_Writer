@@ -1,3 +1,4 @@
+import { onIdleEnter, overlayOpen } from './navigation';
 import type { WriterOptions } from '../types';
 import { settings } from '../storage';
 import { sendToWorker } from '../messaging';
@@ -6,13 +7,48 @@ import { mount } from '../ui/view';
 
 (() => {
   if (window !== top && location.hostname !== 'frame.pingpong.ai') return;
+  // A remount drops only the old element. Completion and user cancellation
+  // belong to the room, and survive replacements of its composer.
+  let entry: { room: string; state: 'waiting' | 'focused' | 'cancelled' } | undefined;
+  let pendingFocus: HTMLTextAreaElement | undefined;
+  let visibility: IntersectionObserver | undefined;
+  let retries: number[] = [];
+  function detachEntry() {
+    pendingFocus = undefined;
+    visibility?.disconnect();
+    visibility = undefined;
+    retries.forEach(id => clearTimeout(id));
+    retries = [];
+  }
+  function cancelEntry() {
+    if (entry?.state === 'waiting') entry.state = 'cancelled';
+    detachEntry();
+  }
+  function signalReady() {
+    if (pendingFocus?.isConnected && !document.hidden)
+      window.top?.postMessage('zw:composer-ready', 'https://zeta-ai.io');
+  }
+  function requestEntryFocus(input: HTMLTextAreaElement) {
+    if (window === top) return;
+    if (entry?.room !== roomId) entry = { room: roomId, state: 'waiting' };
+    if (entry.state !== 'waiting') return;
+    pendingFocus = input;
+    // Intersection changes also cover a preloaded iframe entering the viewport.
+    visibility = new IntersectionObserver(records => {
+      if (pendingFocus === input && records.some(r => r.isIntersecting)) signalReady();
+    });
+    visibility.observe(input);
+    signalReady();
+    if (window.top) retries = [120, 400, 900].map(delay => setTimeout(signalReady, delay));
+  }
+  document.addEventListener('pointerdown', cancelEntry, true);
+  document.addEventListener('keydown', cancelEntry, true);
   let retryDelay = 250,
     retryTimer: number | undefined;
   const defaults = {
     enabled: true,
     tab: true,
     shortcuts: true,
-    advance: true,
     hover: true,
   };
   let instance: ReturnType<typeof mount> | null = null,
@@ -42,13 +78,13 @@ import { mount } from '../ui/view';
       inspect(true);
     }, 0);
   }
-  function resumeIfIdle(input: HTMLTextAreaElement) {
+  function resumeIfIdle(input: HTMLTextAreaElement, entering = false) {
     if (!resume) return;
     if (
       resume.room !== roomId ||
       Date.now() >= resume.until ||
       document.hidden ||
-      !document.hasFocus()
+      (!entering && !document.hasFocus())
     )
       return cancelResume();
     if (document.activeElement === input) return;
@@ -76,9 +112,34 @@ import { mount } from '../ui/view';
       }
     }, true);
   } else if (window !== top) {
+    const canRestore = () => !!instance && !instance.panelOpen() &&
+      !instance.input.disabled && !instance.input.readOnly && instance.input.isConnected;
+    function restoreComposer() {
+      if (!instance || !canRestore() || overlayOpen()) return;
+      cancelEntry();
+      resume = { room: roomId, until: Date.now() + 500 };
+      resumeIfIdle(instance.input, true);
+    }
+    onIdleEnter(canRestore, restoreComposer);
     window.addEventListener('message', (event) => {
-      if (event.source !== top || event.origin !== 'https://zeta-ai.io' || event.data !== dismiss)
+      if (event.source !== top || event.origin !== 'https://zeta-ai.io') return;
+      if (event.data === 'zw:retry-entry') return signalReady();
+      if (event.data === 'zw:restore-composer') return restoreComposer();
+      if (event.data === 'zw:focus-composer' && pendingFocus) {
+        const input = pendingFocus;
+        if (instance?.input !== input || !input.isConnected || entry?.room !== roomId) return;
+        if (document.activeElement === document.body && canRestore() && !overlayOpen()) {
+          resume = { room: roomId, until: Date.now() + 500 };
+          resumeIfIdle(input, true);
+        }
+        if (document.activeElement === input) {
+          entry.state = 'focused';
+          detachEntry();
+        }
         return;
+      }
+      if (event.data !== dismiss) return;
+      cancelEntry();
       cancelResume();
       instance?.dismissPanel();
     });
@@ -105,6 +166,7 @@ import { mount } from '../ui/view';
   document.addEventListener('visibilitychange', cancelResume);
 
   function clear() {
+    detachEntry();
     instance?.destroy();
     instance = null;
     roomId = '';
@@ -163,6 +225,10 @@ import { mount } from '../ui/view';
     const next: WriterOptions = {
       ...saved,
       expectResume,
+      roomBack() {
+        cancelResume();
+        sendToWorker({ type: 'roomBack', room: ctx.room }).catch(() => {});
+      },
       player: ctx.player,
       cards: ctx.cards,
       seen: ctx.seen || [],
@@ -187,6 +253,7 @@ import { mount } from '../ui/view';
     clear();
     roomId = ctx.room;
     instance = mount(input, next);
+    requestEntryFocus(input);
     resumeIfIdle(input);
   }
   function schedule() {
@@ -225,7 +292,10 @@ import { mount } from '../ui/view';
       inspect(true);
   });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) inspect(true);
+    if (!document.hidden) {
+      signalReady();
+      inspect(true);
+    }
   });
   window.addEventListener('pageshow', () => inspect(true));
   window.addEventListener('focus', () => inspect(true));

@@ -209,7 +209,7 @@ class Element {
 }
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const lookup = (key, extra = {}) => key('/', {code:'Slash', ...extra});
-async function mounted(failSettings = false) {
+async function mounted(failSettings = false, entry = false) {
   const doc = new Element('doc'),
     body = new Element('body'),
     box = new Element('box'),
@@ -247,6 +247,14 @@ async function mounted(failSettings = false) {
   let observe, mutateComposer;
   const frame = new Element('window');
   const parentWindow = {};
+  if (entry) {
+    input.blur();
+    frame.top = parentWindow;
+    parentWindow.requests = 0;
+    parentWindow.postMessage = data => {
+      if (data === 'zw:composer-ready') parentWindow.requests++;
+    };
+  }
   const context = vm.createContext({
     innerHeight: 720,
     innerWidth: 480,
@@ -257,6 +265,11 @@ async function mounted(failSettings = false) {
     document: doc,
     top: parentWindow,
     window: frame,
+    IntersectionObserver: class {
+      constructor(fn) { this.fn = fn; }
+      observe(node) { frame.reveal = () => this.fn([{target:node, isIntersecting:true}]); }
+      disconnect() { frame.reveal = null; }
+    },
     HTMLTextAreaElement: Element,
     InputEvent: class {
       constructor(type) {
@@ -1210,96 +1223,21 @@ test('주소와 날짜 중간에 슬래시를 넣거나 문장을 선택하면 �
   assert.equal(input.value,'그녀');
 });
 
-function mockComposer({doc,input,key}) {
-  const area = input.parentElement;
-  const send = doc.createElement('button');
-  send.setAttribute('aria-label','Send');
-  send.setAttribute('data-testid','chat-send-button');
-  send.contains = node => node === send;
-  send.getBoundingClientRect = () => ({left:0,top:0,width:32,height:32});
-  const suggest = doc.createElement('button');
-  suggest.setAttribute('aria-label','Suggested replies');
-  const clicks = {send:0,ai:0};
-  send.addEventListener('click',()=>clicks.send++);
-  suggest.addEventListener('click',()=>clicks.ai++);
-  area.append(suggest,send);
-  input.closest = s => s === '[data-testid="composer-input-box"]' ? area : null;
-  const base = area.querySelectorAll.bind(area);
-  area.querySelectorAll = s => s === 'button[data-testid="chat-send-button"]'
-    ? area.children.filter(x=>x.getAttribute('data-testid')==='chat-send-button') : base(s);
-  doc.elementFromPoint = () => send;
-  const advance = (extra={}) => key('Enter',{ctrlKey:true,isTrusted:true,...extra});
-  return {advance,area,send,suggest,clicks};
-}
-
-test('방향키로 추천을 요청하지 않고 빈 입력창에서 Ctrl+Enter만 한 번 진행한다', async () => {
+test('입력창의 Enter와 Ctrl+Enter는 제타에 맡기고 별도 진행 안내를 표시하지 않는다', async () => {
   const app = await mounted();
-  const {advance,clicks} = mockComposer(app);
-  for (const key of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'])
-    assert.equal(app.key(key,{isTrusted:true}).prevented,undefined);
-  assert.deepEqual(clicks,{send:0,ai:0});
-  assert.ok(advance().prevented);
-  advance({repeat:true});
-  advance();
-  assert.deepEqual(clicks,{send:1,ai:0});
-});
-
-test('공백이나 초안, 한글 조합, 다른 입력창, 도감, 합성·반복 키는 진행하지 않는다', async () => {
-  const app = await mounted();
-  const {advance,clicks} = mockComposer(app);
-  for (const value of [' ', '\n','초안','**']) {
-    app.type(value);
-    assert.ok(advance().prevented);
-    assert.equal(app.input.value,value);
-  }
-  app.type('');
-  for (const extra of [{repeat:true},{metaKey:true},{shiftKey:true},{altKey:true},
-    {isTrusted:false},{isComposing:true},{keyCode:229},{target:app.doc.createElement('textarea')}])
-    advance(extra);
-  app.input.dispatchEvent({type:'compositionstart'});
-  advance();
-  app.input.dispatchEvent({type:'compositionend'});
-  lookup(app.key);
-  advance();
-  assert.deepEqual(clicks,{send:0,ai:0});
-});
-
-test('제타의 진행 버튼이 불분명하거나 가려진 상태에서는 주변 버튼을 누르지 않는다', async () => {
-  const app = await mounted();
-  const {advance,area,send,suggest,clicks} = mockComposer(app);
-  send.disabled = true;
-  advance();
-  send.disabled = false;
-  send.setAttribute('aria-busy','true');
-  advance();
-  send.setAttribute('aria-busy','false');
-  send.setAttribute('aria-label','Suggested replies');
-  advance();
-  send.setAttribute('aria-label','Send');
-  app.doc.elementFromPoint = () => suggest;
-  advance();
-  app.doc.elementFromPoint = () => send;
-
-  const other = app.doc.createElement('textarea');
-  area.append(other);
-  advance();
-  other.remove();
-  send.remove();
-  advance();
-  assert.deepEqual(clicks,{send:0,ai:0});
-});
-
-test('대사 없이 진행을 꺼도 인물 검색은 독립적으로 작동한다', async () => {
-  const app = await mounted();
-  app.chrome.storage.local.data.advance = false;
+  app.chrome.storage.local.data.advance = true;
   await app.update();
-  const {advance,clicks} = mockComposer(app);
-  assert.equal(advance().prevented,undefined);
-  assert.ok(lookup(app.key).prevented);
-  assert.deepEqual(clicks,{send:0,ai:0});
+  assert.ok(!app.root().querySelector('.advance-hint'));
+  for (const text of ['', '대사']) {
+    app.type(text);
+    for (const ctrlKey of [false,true]) {
+      const e = app.key('Enter',{isTrusted:true,ctrlKey});
+      assert.ok(!e.prevented && !e.stopped);
+      assert.equal(app.input.value,text);
+    }
+  }
 });
 
-// Simulate Zeta dropping the composer focus while processing a keyboard action.
 function focusFixture(app) {
   const {doc,input} = app;
   doc.hasFocus = () => true;
@@ -1337,22 +1275,6 @@ test('대사 전송 뒤 입력창이 비활성화됐다 다시 열리면 같은 
   await new Promise(resolve => setTimeout(resolve, 200));
   assert.equal(doc.activeElement,input);
   assert.equal(input.value,'');
-});
-
-test('Ctrl+Enter 직후 포커스가 늦게 사라져도 진행은 한 번만 실행한다', async () => {
-  const app = await mounted();
-  const {loseFocus} = focusFixture(app);
-  const {advance,clicks,send} = mockComposer(app);
-  app.doc.elementFromPoint = x => x === 200 ? app.input : send;
-  advance();
-  await nextTask();
-  loseFocus();
-  await nextTask();
-  assert.deepEqual(clicks,{send:1,ai:0});
-  assert.equal(app.doc.activeElement,app.input);
-  loseFocus();
-  await nextTask();
-  assert.equal(app.doc.activeElement,app.doc.body);
 });
 
 test('같은 방에서 교체된 입력창의 값과 선택 범위를 유지한다', async () => {
@@ -1448,44 +1370,6 @@ test('지문 버튼은 장식용 별표 두 개 사이에 지문을 표시하고
   assert.equal(input.value,'');
 });
 
-test('빈 입력창에 진행 의미와 두 키를 따로 표시하고 안내 클릭은 진행하지 않는다', async () => {
-  const app = await mounted();
-  const {clicks,advance} = mockComposer(app);
-  const hint = app.root().querySelector('.advance-hint');
-  assert.equal(hint.hidden,false);
-  assert.equal(hint.querySelector('.advance-label').textContent,'내 대사 없이 진행');
-  assert.deepEqual(hint.querySelector('.advance-keys').children.map(n=>[n.tag,n.textContent]),
-    [['kbd','Ctrl'],['span','+'],['kbd','Enter']]);
-  assert.equal(hint.tag,'span');
-  hint.click();
-  assert.deepEqual(clicks,{send:0,ai:0});
-  advance();
-  assert.deepEqual(clicks,{send:1,ai:0});
-});
-
-test('초안·지문·도감·접힌 도구와 단축키 해제 상태에서는 진행 안내를 숨긴다', async () => {
-  const app = await mounted();
-  const hidden = () => app.root().querySelector('.advance-hint').hidden;
-  for (const value of [' ', '초안', '**']) {
-    app.type(value);
-    assert.equal(hidden(),true);
-  }
-  app.type('');
-  assert.equal(hidden(),false);
-  lookup(app.key);
-  assert.equal(hidden(),true);
-  app.key('Escape',{target:app.host()});
-  releaseEsc(app);
-  assert.equal(hidden(),false);
-  app.button('도구 접기').click();
-  assert.equal(hidden(),true);
-  app.button('도구 펼치기').click();
-  assert.equal(hidden(),false);
-  app.chrome.storage.local.data.advance = false;
-  await app.update();
-  assert.equal(hidden(),true);
-});
-
 test('거부된 선택 편집 뒤에도 자동 공백을 함께 취소한다', async () => {
   const {type,key,input}=await mounted();
   type('안녕');
@@ -1497,20 +1381,6 @@ test('거부된 선택 편집 뒤에도 자동 공백을 함께 취소한다', a
   key('Backspace');
   assert.equal(input.value,'안녕');
 });
-test('정상 버튼이 첫 번째여도 두 번째 진행 후보가 있으면 거부한다', async () => {
-  const app=await mounted();
-  const {area,advance,clicks}=mockComposer(app);
-  const extra=app.doc.createElement('button');
-  extra.setAttribute('data-testid','chat-send-button');
-  extra.setAttribute('aria-label','Send');
-  area.append(extra);
-  advance();
-  assert.equal(clicks.send,0);
-  extra.remove();
-  advance();
-  assert.equal(clicks.send,1);
-});
-
 const popup = {id:'writer',url:'chrome-extension://writer/popup/popup.html'};
 test('삭제와 등록을 직렬화하고 삭제 직전 뷰의 재시도를 차단한다',async()=>{
   const {call,chrome}=browser();
@@ -1594,7 +1464,7 @@ test('등록 확인 전 실패는 재시도하고 도감 종료 후에는 멈춘
 });
 function guideDemo() {
   const action={dataset:{try:'action'},lastChild:{},classList:{add(){},remove(){}}};
-  const input={value:'',focus(){},addEventListener(){},setSelectionRange(){}};
+  const input={value:'',focus(){},addEventListener(k,fn){this[k]=fn;},setSelectionRange(){}};
   const nodes={'.area textarea':input,'.log':{append(){},querySelectorAll:()=>[]},
     '#send':{},'#reset':{},'#step':{},'[data-try="action"]':action};
   const document={querySelector:s=>nodes[s],querySelectorAll:s=>s==='[data-try]'?[action]:[],createElement:()=>({})};
@@ -1603,13 +1473,19 @@ function guideDemo() {
   load(vm.createContext({document,innerWidth:960}),'guide/guide',{'ui/view':ZW,'content/editor':ZW});
   return {action,writer,nodes,ZW};
 }
-test('체험 마지막 장면에서 진행 안내가 꺼지고 초기화하면 다시 켜진다',()=>{
-  const {nodes,writer}=guideDemo();
-  for(let i=0;i<3;i++) nodes['#send'].onclick();
+test('체험판은 빈 Enter만으로 한 장면씩 진행하며 초기화할 수 있다',()=>{
+  const {nodes}=guideDemo();
+  const press = extra => nodes['.area textarea'].keydown({key:'Enter',preventDefault(){},...extra});
+  press({ctrlKey:true});
+  press({repeat:true});
+  press({isComposing:true});
+  press();
+  press();
+  assert.ok(!nodes['#send'].disabled);
+  press();
   assert.ok(nodes['#send'].disabled);
-  assert.equal(writer.options.advance,false);
   nodes['#reset'].onclick();
-  assert.equal(writer.options.advance,true);
+  assert.ok(!nodes['#send'].disabled);
 });
 test('체험 예시 삽입 실패를 알리고 성공한 경우에만 완료한다',()=>{
   const {action,writer,ZW}=guideDemo();
@@ -1762,4 +1638,216 @@ test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 새 인
   roster.scan();
   assert.equal(roster.isNew('여름'),true);
   roster.stop();
+});
+
+test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입장한다', async () => {
+  const doc = new Element('doc'), win = new Element('window');
+  const location = {origin:outer.origin, pathname:'/ko/rooms', search:''};
+  doc.body = doc.activeElement = new Element('body');
+  doc.head = new Element('head');
+  doc.createElement = tag => new Element(tag);
+  const clicks = [];
+  const links = ['a','b','c'].map(id => Object.assign(new Element('a'), {
+    doc, origin:location.origin, pathname:'/ko/rooms/'+id,
+    getClientRects:()=> id === 'b' ? [] : [{}],
+    removeAttribute(k){ delete this.attrs[k]; }, click(){clicks.push(id);},
+  }));
+  let receive, change;
+  const chrome = {runtime:{id:'writer',onMessage:{addListener(fn){receive=fn;}}},
+    storage:{onChanged:{addListener(fn){change=fn;}}}};
+  const back = {getClientRects:()=>[{}],click(){clicks.push('back');}};
+  doc.querySelectorAll = q => q === 'main a[href]' ? links : q.startsWith('nav ') ? [back] : [];
+  let onChange;
+  const ctx = vm.createContext({chrome,location,document:doc,window:win,URLSearchParams,
+    MutationObserver:class {
+      constructor(fn){this.fn=fn;}
+      observe(){onChange=this.fn;}
+      disconnect(){onChange=null;}
+    },
+    getComputedStyle:()=>({visibility:'visible'})});
+  load(ctx,'content/navigation',{storage:{settings:async s=>s}}).installNavigation();
+  await tick();
+  const press = (key,type='keydown',extra={})=>doc.dispatchEvent({type,key,isTrusted:true,...extra});
+  doc.activeElement = new Element('input');
+  assert.ok(!press('ArrowDown').prevented);
+  doc.activeElement = doc.body;
+  assert.ok(!press('ArrowDown','keydown',{isComposing:true}).prevented);
+  press('ArrowDown');
+  assert.equal(doc.activeElement,links[0]);
+  press('ArrowDown');
+  assert.equal(doc.activeElement,links[2]);
+  press('ArrowUp');
+  press('Enter');
+  press('Enter','keydown',{repeat:true});
+  assert.deepEqual(clicks,[]);
+  press('Enter','keyup');
+  assert.deepEqual(clicks,['a']);
+  location.pathname = '/ko/rooms/a';
+  let signals = 0, retries = 0;
+  const scene = Object.assign(new Element('iframe'), {
+    doc, contentWindow:{postMessage(data,origin){
+      if(data==='zw:retry-entry'){retries++;return;}
+      assert.equal(data,signals === 0 ? 'zw:focus-composer' : 'zw:restore-composer');
+      assert.equal(origin,frame.origin);
+      signals++;
+    }},
+    getBoundingClientRect:()=>({width:400,height:600,left:0,top:0}),
+  });
+  const query = doc.querySelectorAll;
+  doc.querySelectorAll = q => q.startsWith('iframe') ? [scene] : query(q);
+  doc.hasFocus = () => true;
+  const ready = () => win.dispatchEvent({type:'message',origin:frame.origin,
+    source:scene.contentWindow,data:'zw:composer-ready'});
+  doc.elementFromPoint = () => doc.body;
+  ready();
+  assert.equal(signals,0);
+  doc.elementFromPoint = () => scene;
+  onChange();
+  assert.equal(retries,1);
+  assert.equal(onChange,null);
+  assert.equal(signals,0);
+  ready();
+  assert.equal(signals,1);
+  doc.activeElement = doc.body;
+  assert.ok(press('Enter').prevented);
+  assert.equal(signals,1);
+  assert.ok(press('Enter','keyup').prevented);
+  assert.equal(signals,2);
+  assert.ok(doc.activeElement === scene);
+  const request = room => receive({type:'roomBack',room},{},()=>{});
+  request('c');
+  request('a');
+  change({enabled:{newValue:false}},'local');
+  request('a');
+  assert.deepEqual(clicks,['a','back']);
+});
+
+test('Esc는 도감을 먼저 닫고 초안 재확인 후에만 같은 탭으로 뒤로가기를 전달한다', async () => {
+  const app = await mounted();
+  const {chrome,key,button,host,type,frame,input} = app;
+  const calls = [];
+  const send = chrome.tabs.sendMessage;
+  chrome.tabs.sendMessage = async (tab,msg,opt) => {
+    if (msg.type !== 'roomBack') return send(tab,msg,opt);
+    calls.push([tab,opt.frameId,msg.room]);
+    return true;
+  };
+  const esc = extra => key('Escape',{isTrusted:true,...extra});
+  button('등장인물 목록').click();
+  esc({target:host()});
+  frame.dispatchEvent({type:'keyup',key:'Escape',target:input});
+  esc({isComposing:true});
+  type('안녕');
+  esc();
+  esc({repeat:true});
+  type('안녕하세요');
+  esc();
+  await tick();
+  assert.deepEqual(calls,[]);
+  esc();
+  await tick();
+  assert.deepEqual(calls,[[88,0,'abc']]);
+  type('');
+  esc();
+  await tick();
+  assert.equal(calls.length,2);
+});
+
+test('입장 자동 초점은 상위 제타 페이지 확인 후 한 번만 적용한다', async () => {
+  const app = await mounted();
+  const {input,frame,doc,parentWindow} = app;
+  focusFixture(app);
+  input.blur();
+  const signal = origin => frame.dispatchEvent({type:'message',source:parentWindow,origin,data:'zw:focus-composer'});
+  signal('https://example.com');
+  assert.ok(doc.activeElement === doc.body);
+  signal(outer.origin);
+  assert.ok(doc.activeElement === input);
+  input.blur();
+  signal(outer.origin);
+  assert.ok(doc.activeElement === doc.body);
+});
+
+test('빈 곳에서 Enter를 떼면 초안과 커서 위치를 유지하고 다음 Enter는 제타에 맡긴다', async () => {
+  const app = await mounted();
+  const {doc,input,key,type} = app;
+  focusFixture(app);
+  type('작성 중');
+  input.setSelectionRange(1,1);
+  input.blur();
+  const press = extra => key('Enter',{target:doc.body,isTrusted:true,...extra});
+  assert.ok(!press({ctrlKey:true}).prevented);
+  assert.ok(!press({isComposing:true}).prevented);
+  assert.ok(press().prevented);
+  assert.ok(press({repeat:true}).prevented);
+  assert.ok(doc.activeElement === doc.body);
+  assert.ok(press({type:'keyup'}).prevented);
+  assert.ok(doc.activeElement === input);
+  assert.equal(input.value,'작성 중');
+  assert.equal(input.selectionStart,1);
+  assert.ok(!key('Enter',{isTrusted:true}).prevented);
+});
+
+test('외부 여백에서 보낸 복귀 요청은 제타에서만 허용하며 다른 입력란을 보호한다', async () => {
+  const app = await mounted();
+  const {doc,input,frame,parentWindow} = app;
+  focusFixture(app);
+  input.blur();
+  const restore = origin => frame.dispatchEvent({type:'message',source:parentWindow,origin,data:'zw:restore-composer'});
+  restore('https://example.com');
+  assert.ok(doc.activeElement === doc.body);
+  const search = doc.activeElement = new Element('input');
+  restore(outer.origin);
+  assert.ok(doc.activeElement === search);
+  doc.activeElement = doc.body;
+  restore(outer.origin);
+  assert.ok(doc.activeElement === input);
+});
+
+function confirmEntry({frame,parentWindow}) {
+  frame.dispatchEvent({type:'message',source:parentWindow,origin:outer.origin,data:'zw:focus-composer'});
+}
+async function replaceInput(app) {
+  const previous = app.input;
+  const next = app.doc.createElement('textarea');
+  next.placeholder = previous.placeholder;
+  previous.parentElement.append(next);
+  previous.blur();
+  previous.remove();
+  app.input = next;
+  focusFixture(app);
+  await app.update();
+  return next;
+}
+test('입장 응답 전 입력창 교체는 재요청하고 성공 후 교체는 초점을 가져오지 않는다',async()=>{
+  const app = await mounted(false,true);
+  const next = await replaceInput(app);
+  assert.equal(app.parentWindow.requests,2);
+  confirmEntry(app);
+  assert.ok(app.doc.activeElement === next);
+  await replaceInput(app);
+  confirmEntry(app);
+  assert.ok(app.doc.activeElement === app.doc.body);
+  assert.equal(app.parentWindow.requests,2);
+});
+test('입장 중 사용자가 클릭하거나 키를 누르면 입력창 교체 후에도 자동 초점을 취소한다',async()=>{
+  for (const type of ['keydown','pointerdown']) {
+    const app = await mounted(false,true);
+    app.doc.dispatchEvent({type,key:'Tab'});
+    await replaceInput(app);
+    confirmEntry(app);
+    assert.equal(app.parentWindow.requests,1);
+    assert.ok(app.doc.activeElement === app.doc.body);
+  }
+});
+test('초기 재시도가 끝난 뒤 채팅 프레임이 표시되면 다시 요청하고 성공 시 관찰을 멈춘다',async()=>{
+  const app = await mounted(false,true);
+  focusFixture(app);
+  await new Promise(resolve=>setTimeout(resolve,980));
+  const before = app.parentWindow.requests;
+  app.frame.reveal?.();
+  assert.ok(app.parentWindow.requests > before);
+  confirmEntry(app);
+  assert.ok(app.doc.activeElement === app.input);
+  assert.equal(app.frame.reveal,null);
 });

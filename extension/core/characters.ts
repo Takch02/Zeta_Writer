@@ -26,9 +26,9 @@ const priority = [
   ['나와의 관계', '유저와의 관계'],
   ['특징', '특이사항', '특이 사항'],
   ['말투'],
-  ['소속', '학교', '문파'],
+  ['소속', '소속 및 신분', '학교', '문파'],
 ];
-const known = [
+const fieldNames = [
   ...priority.flat(),
   '정보',
   '기본 정보',
@@ -58,12 +58,25 @@ const known = [
   '기타',
   '설정',
   '소개',
-].join('|');
+];
+const known = fieldNames.join('|');
+// Normalize only the heading candidate. Never normalize the author's prose.
+const nameByKey = new Map<string, string>();
+for (const name of fieldNames) {
+  const key = name.replace(/\s/g, '');
+  if (!nameByKey.has(key)) nameByKey.set(key, name);
+}
+function canonicalTitle(candidate: string) {
+  return nameByKey.get(candidate.replace(/\s/g, '')) ?? candidate.trim();
+}
 const heading = new RegExp('^(' + known + ')(?:\\s+[-–—]\\s+(.+))?$', 'u');
-const marked = new RegExp(
-  '^(?:\\*\\*|【|\\[)(' + known + ')[:：]?(?:\\*\\*|】|\\])\\s*[:：]?\\s*(.*)$',
-  'u',
-);
+const marked = /^(?:\*\*([^*]+?)\*\*|【([^】]+)】|\[([^\]]+)\])\s*[:：]?\s*(.*)$/u;
+function markedField(line: string): Section | undefined {
+  const match = marked.exec(line);
+  if (!match) return;
+  const label = canonicalTitle((match[1] || match[2] || match[3]).replace(/[:：]$/u, ''));
+  if (heading.test(label)) return { label, body: match[4] };
+}
 // Treat a named relationship as one field, even in a single-line profile.
 const field = new RegExp(
   '(?:^|[ \\t·•|])(' +
@@ -145,14 +158,16 @@ function iconFields(line: string) {
   for (const [i, marker] of markers.entries()) {
     const offset = marker.index + marker[0].length;
     const segment = line.slice(offset, markers[i + 1]?.index);
+    const wrapped = markedField(segment);
     const key = colonTitle.exec(segment) || bareTitle.exec(segment);
-    if (!key) {
+    if (!wrapped && !key) {
       if (!i) return [];
       continue; // Ordinary symbols in a value stay in the text slice.
     }
     if (parts.length) parts.at(-1)!.body = line.slice(start, marker.index).trim();
-    parts.push({ label: key[1].trim(), body: '' });
-    start = offset + key[0].length;
+    const label = wrapped?.label ?? canonicalTitle(key![1]);
+    parts.push({ label, body: '' });
+    start = offset + (wrapped ? segment.length - wrapped.body.length : key![0].length);
   }
   parts.at(-1)!.body = line.slice(start).trim();
   return parts;
@@ -164,6 +179,14 @@ function bulletItems(body: string) {
   const trimmed = body.trim();
   if (!prefix.test(trimmed)) return [];
   return trimmed.replace(prefix, '').split(/\s+[-•‣–—][ \t]*(?=\p{L})/u);
+}
+
+// Look past leading decoration only when the remainder identifies a field.
+function headingCandidate(line: string) {
+  const candidate = line.replace(/^(?:#{1,6}|>|[-–—•·‣])\s*/u, '');
+  return colonTitle.test(candidate) || marked.test(candidate) || heading.test(candidate)
+    ? candidate
+    : line;
 }
 
 function sections(text: string, headings: number[] = []) {
@@ -188,8 +211,13 @@ function sections(text: string, headings: number[] = []) {
     }
     const afterGap = gap;
     gap = false;
-    const stripped = line.replace(/^(?:#{1,6}\s*|[-•·]\s+)/u, '');
-    const title = marked.exec(stripped) || heading.exec(stripped);
+    const stripped = headingCandidate(line);
+    const wrapped = markedField(stripped);
+    const title = heading.exec(stripped);
+    if (wrapped) {
+      parts.push(wrapped);
+      continue;
+    }
     if (title) {
       add(title[1], title[2] || '');
       continue;
@@ -208,12 +236,13 @@ function sections(text: string, headings: number[] = []) {
     }
     // A compound key must not collapse to the last word before the colon.
     const compound = /^([\p{L}\d][\p{L}\d ·/／&_-]{0,38}?)\s*[:：]\s*(.*)$/u.exec(stripped);
-    const fields = [...stripped.matchAll(field)];
-    const isCompound =
-      compound &&
-      (/[/／]|(?:을|를|에|에게|에게서|에서|와|과)\s+\S+\s+/u.test(compound[1]) ||
-        /(?:의|와|과|대한|보는)\s*(?:관계|성격|역할|직업|특징|말투|소속|성향)$/u.test(compound[1]));
-    if (compound && (!fields.length || (fields[0].index && isCompound))) {
+    const fields = [...stripped.matchAll(field)].filter(m => /\p{L}/u.test(m[1]));
+    const prefix = fields[0]?.index ? stripped.slice(0, fields[0].index).trim() : '';
+    // A separator inside an unfamiliar compound heading's value does not
+    // tell us whether the following traits still describe the same person.
+    const unknownCompound = compound && /\s/u.test(compound[1]) &&
+      !heading.test(canonicalTitle(compound[1]));
+    if (compound && (!fields.length || (prefix && !metadata(prefix, '')) || (!prefix && unknownCompound))) {
       add(compound[1], compound[2]);
     } else if (fields.length) {
       if (fields[0].index) add('', stripped.slice(0, fields[0].index).replace(/[·•|]\s*$/u, ''));
@@ -224,11 +253,12 @@ function sections(text: string, headings: number[] = []) {
       const previous = parts.at(-1);
       const content = plainLine(raw);
       // An unclassified paragraph is independent. Never attach it to the previous heading.
-      if (!previous || (afterGap && previous.body.trim() && previous.label)) add('', content);
+      if (!previous || (previous.label && previous.body.trim() &&
+          (afterGap || unavailable.test(previous.body.trim())))) add('', content);
       else previous.body += (afterGap ? '\n\n' : '\n') + content;
     }
   }
-  return parts.map(({ label, body }) => ({ label, body: body.trim().replace(/\s+[·•|]$/u, '') }));
+  return parts.map(({ label, body }) => ({ label: canonicalTitle(label), body: body.trim().replace(/\s+[·•|]$/u, '') }));
 }
 function sentences(text: string) {
   return text
@@ -274,6 +304,32 @@ function metadata(line: string, name: string) {
 }
 
 const unavailable = /^(?:없음|미상|비공개|[-?]+)[.]?$/u;
+// Choose only an unambiguous value. A repeated heading may describe different timelines.
+function explicitPreview(parts: Section[]): Preview | undefined {
+  const values = new Map<string, Set<string>>();
+  for (const { label, body } of parts) {
+    if (!label || !body || unavailable.test(body)) continue;
+    if (!values.has(label)) values.set(label, new Set());
+    values.get(label)!.add(body);
+  }
+  for (const group of priority) {
+    for (const label of group) {
+      const choices = values.get(label);
+      if (choices?.size !== 1) continue;
+      const [body] = choices;
+      const excerpt = personalityHeadings.includes(label)
+        ? extract(body.split('\n')[0])
+        : extract(body, true);
+      if (excerpt && !unavailable.test(excerpt)) return { label, excerpt };
+    }
+  }
+}
+
+function descriptiveLine(line: string, name: string) {
+  return !metadata(line, name) && !unavailable.test(line) && !heading.test(line) &&
+    !divider.test(line) && !/^#{1,6}\s/u.test(line) && /[\p{L}\d]/u.test(line);
+}
+
 function overview(card: Card, parsed?: Section[]): Preview {
   const { text = '', name = '', source } = card;
   if (source === '최근 대사') {
@@ -282,22 +338,13 @@ function overview(card: Card, parsed?: Section[]): Preview {
   }
   if (source === '자동 등록') return { label: source, excerpt: text };
   const parts = parsed || sections(text, card.headings);
-  for (const group of priority) {
-    for (const label of group) {
-      const part = parts.find((p) => p.label === label && p.body && !unavailable.test(p.body));
-      if (!part) continue;
-      // The first bullet often contains both personality and speech style.
-      const excerpt = personalityHeadings.includes(label)
-        ? extract(part.body.split('\n')[0])
-        : extract(part.body, true);
-      if (excerpt) return { label, excerpt };
-    }
-  }
+  const explicit = explicitPreview(parts);
+  if (explicit) return explicit;
   for (const part of parts) {
     if (!['', '소개', '기타', '배경', '설정', '취미', '좋아하는 것'].includes(part.label)) continue;
     const lines = sentences(part.body);
     const line = lines.find((s, i) => {
-      if (metadata(s, name) || /^#{1,6}\s/u.test(s)) return false;
+      if (!descriptiveLine(s, name)) return false;
       const next = lines[i + 1];
       return !(
         name &&
@@ -310,11 +357,14 @@ function overview(card: Card, parsed?: Section[]): Preview {
     });
     if (line) return { label: part.label || '원문', excerpt: shorten(line) };
   }
-  // Prose sometimes continues below an age or appearance field.
+  // Only known metadata can safely lend its following prose to this character.
   for (const part of parts) {
-    if (!/^(이름|나이|성별|키|신장|몸무게|체중|외형|외모)$/u.test(part.label)) continue;
     const lines = sentences(part.body);
-    const prose = lines.slice(1).find((s) => !metadata(s, name) && !/관계\s*[:：]/u.test(s));
+    const profileField = /^(이름|나이|성별|키|신장|몸무게|체중|외형|외모)$/u.test(part.label);
+    if (!profileField && !['기본 정보', '정보', '인물 정보', '별호', '별명'].includes(part.label)) continue;
+    const start = profileField ? 0 : lines.findIndex((line) => basicLine.test(line));
+    if (start < 0) continue;
+    const prose = lines.slice(start + 1).find((s) => descriptiveLine(s, name) && !/관계\s*[:：]/u.test(s));
     if (prose) return { label: '원문', excerpt: shorten(prose) };
   }
   return { label: '공개 소개', excerpt: '소개 전체 보기' };
@@ -345,23 +395,25 @@ function quickView(card: Card): Preview {
   const parts = card.source === '공개 소개' ? sections(card.text || '', card.headings) : undefined;
   const preview = overview(card, parts);
   if (!parts) return preview;
-  // For uncertain fields keep the whole source line, not an isolated fragment.
+  // Unknown fields are a last resort. Keep the label with its value so a
+  // relationship or quote cannot be mistaken for the character's own role.
   const clear = structured(parts);
-  if (
-    !clear &&
-    (preview.label === '공개 소개' || preview.label === '원문') &&
-    parts.some((p) => p.label && !heading.test(p.label))
-  ) {
-    const titles = new Set(parts.map((p) => p.label).filter(Boolean));
-    const raw = sentences(card.text).find(
-      (line) =>
-        !metadata(line, card.name) &&
-        !titles.has(plainLine(line)) &&
-        !heading.test(line) &&
-        !/^#{1,6}\s/u.test(line) &&
-        !divider.test(line),
-    );
-    if (raw) return { label: '원문', excerpt: shorten(raw) };
+  if (preview.label === '공개 소개') {
+    const unknown = parts.find(({ label, body }) =>
+      label && !heading.test(label) && body && !unavailable.test(body));
+    if (unknown) {
+      const [value, next] = unknown.body.split('\n', 2);
+      if (basicLine.test(value) && next) {
+        return { label: '원문', excerpt: shorten(unknown.label + ': ' + value + ' · ' + next) };
+      }
+      for (const line of card.text.split(/\r?\n/u)) {
+        const start = line.indexOf(unknown.label);
+        if (start < 0) continue;
+        const end = line.indexOf(value, start + unknown.label.length);
+        if (end >= 0) return { label: '원문', excerpt: shorten(line.slice(start, end + value.length)) };
+      }
+      return { label: '원문', excerpt: shorten(unknown.label + ' · ' + value) };
+    }
   }
   let hint = basicInfo(card.text);
   if (priority[0].includes(preview.label) && clear) {

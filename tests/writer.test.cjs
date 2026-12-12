@@ -681,3 +681,110 @@ test('이전 방의 늦은 응답이 새 방의 확인을 덮지 않는다',asyn
   channel.submit('new','new');
   assert.equal(count,2);
 });
+
+test('붙여 쓴 글머리의 이름 대신 성격을 발췌하고 복합 제목을 유지한다', () => {
+  const text = [
+    '-이름: 가람(佳藍)', '-성별: 여성', '-별호: 별빛',
+    '-소속 및 신분: 관측반 반장', '-성격: 낮에는 엄격하지만 사석에서는 장난기가 많다.',
+    '-외모: 흑발', '■활동상세\n-별자리 관측(초급)\n매일 기록한다.',
+  ].join('\n\n');
+  const card = {name:'가람', source:'공개 소개', text};
+  assert.equal(w.quickView(card).label, '성격');
+  assert.equal(w.quickView(card).excerpt, '낮에는 엄격하지만 사석에서는 장난기가 많다.');
+  assert.equal(w.sections(text)[3].label, '소속 및 신분');
+  assert.ok(w.sections(text).some(p => p.body.includes('-별자리 관측(초급)')));
+  assert.equal(w.readerSections(card).length, 0);
+});
+
+test('붙인 글머리 뒤 전각 콜론은 읽고 음수와 일반 목록은 보존한다', () => {
+  for (const prefix of ['-', '–', '—', '•', '·', '‣', '- ']) {
+    const text = prefix+'이름：가람\n'+prefix+'성격：차분함';
+    assert.equal(w.quickView({text,source:'공개 소개'}).excerpt, '차분함');
+  }
+  const raw = '-10도\n-산책(오후)\n-가벼운 인사\nA-B';
+  assert.deepEqual(plain(w.sections(raw)), [{label:'',body:raw}]);
+});
+
+test('장식과 괄호를 조합해도 명시된 성격을 우선한다', () => {
+  for (const prefix of ['', '- ', '★ ', '🔹', '### ', '> ']) {
+    for (const key of ['[성격]', '【성 격】', '**성격**', '성격', '성 격']) {
+      const text = ['-이름: 온유', prefix+key+' ： 활발함', '취미: 영화'].join('\n');
+      const card = {text, source:'공개 소개'};
+      assert.equal(w.quickView(card).label, '성격', text);
+      assert.equal(w.quickView(card).excerpt, '활발함', text);
+      assert.equal(card.text, text);
+    }
+  }
+});
+test('모호한 항목이 섞여도 앞의 이름이나 미상 대신 설명 문장을 쓴다', () => {
+  for (const header of ['이름: 유진\n별호: 달빛\n19살(고3)', '성격: 미상\n별명: 별이\n', '이름: 별이\n키: 170cm']) {
+    const text = header + '\n토요일마다 동네 도서관을 지킨다.';
+    assert.equal(w.quickView({text, source:'공개 소개'}).excerpt, '토요일마다 동네 도서관을 지킨다.');
+  }
+});
+test('충돌하는 동일 항목은 단정하지 않고 다음 항목을 사용한다', () => {
+  const card = {source:'공개 소개', text:'성격: 쾌활함\n성격: 냉정함\n직업: 작가'};
+  assert.equal(w.quickView(card).excerpt, '작가');
+  assert.deepEqual(plain(w.readerSections(card)), []);
+  assert.equal(w.quickView({...card, text:'성격: 신중함\n성격: 신중함'}).excerpt, '신중함');
+});
+test('낯선 제목은 문맥을 유지하고 이름이나 성별만 있는 소개는 생략한다', () => {
+  const card = {name:'루아',source:'공개 소개',text:'이름: 루아\n성별: 여성'};
+  assert.equal(w.quickView(card).excerpt, '소개 전체 보기');
+  const text = card.text+'\n관측 기록: 혼자 별을 본다.';
+  assert.equal(w.quickView({...card,text}).excerpt,'관측 기록: 혼자 별을 본다.');
+  assert.equal(w.sections(text).at(-1).label,'관측 기록');
+});
+test('장식이 있는 자유 문장과 다른 사람의 성격은 본인의 성격으로 만들지 않는다', () => {
+  for (const text of ['★ 성격은 밝다.', '친구의 성격: 외향적이다.', '성격 좋은 사람을 좋아한다.', '기억 속 성격: 차분함']) {
+    const card = {name:'루아',source:'공개 소개',text};
+    assert.equal(w.quickView(card).label,'원문',text);
+    assert.equal(w.quickView(card).excerpt,text);
+  }
+});
+
+test('한 줄의 앞쪽 메타데이터를 낯선 항목이나 성격에 포함하지 않는다', () => {
+  const preview = text => w.quickView({name:'소라',source:'공개 소개',text});
+  assert.equal(preview('이름: 소라 · 성별: 여성 · 별호: 달빛').excerpt, '별호: 달빛');
+  assert.equal(preview('19세 남자 성격: 친절함').excerpt, '친절함');
+});
+test('미상으로 끝난 항목 다음의 문장은 성격으로 단정하지 않는다', () => {
+  const text = '성격: 미상\n매일 아침 강가를 걷는다.';
+  const card = {source:'공개 소개',text};
+  assert.equal(w.quickView(card).label,'원문');
+  assert.equal(w.quickView(card).excerpt,'매일 아침 강가를 걷는다.');
+  assert.deepEqual(plain(w.readerSections(card)),[]);
+});
+
+test('같은 제목의 충돌은 괄호와 기호, 공백 유무에 상관없이 건너뛴다',()=>{
+  for (const label of ['[특이사항]', '■특이 사항', '특이 사항', '【특이사항】']) {
+    const text = '특이사항: 새벽에 활동함\n'+label+': 밤에 활동함\n말투: 존댓말';
+    assert.equal(w.quickView({text,source:'공개 소개'}).excerpt,'존댓말',text);
+    assert.equal(w.readerSections({text}).length,0);
+  }
+});
+test('낯선 복합 제목의 한 줄은 구분자와 관계없이 원문으로 유지한다', () => {
+  for (const sep of [' ', ' · ', ' • ', ' | ', '·']) {
+    for (const head of ['동생 정보: 17살', '관측 기록: 오후 12:30에 별과 달 · 행성을 본다.', '동생의 성격: 조용함']) {
+      const text = head + sep + '성격: 친절함';
+      const preview = w.quickView({text, source:'공개 소개'});
+      assert.equal(preview.label, '원문', text);
+      assert.equal(preview.excerpt, text);
+      assert.equal(w.sections(text).length, 1);
+    }
+  }
+});
+test('일반 항목과 다음 줄에 명시된 성격은 기존대로 발췌한다', () => {
+  for (const text of [
+    '이름: 한유진 나이: 21살 성격: 활발함 직업: 대학생',
+    '동생 정보: 17살 · 성격: 내성적\n성격: 활발함',
+    '기본 정보: 21살 · 성격: 활발함',
+  ]) {
+    assert.equal(w.quickView({text, source:'공개 소개'}).excerpt, '활발함', text);
+  }
+});
+test('낯선 대상의 나이 다음 문장은 제목을 잃지 않고 본인 기본 정보는 발췌한다',()=>{
+  const preview = label=>w.quickView({source:'공개 소개',text:label+': 17살\n낯을 많이 가리고 말수가 적다.'});
+  assert.equal(preview('동생 정보').excerpt,'동생 정보: 17살 · 낯을 많이 가리고 말수가 적다.');
+  assert.equal(preview('기본 정보').excerpt,'낯을 많이 가리고 말수가 적다.');
+});

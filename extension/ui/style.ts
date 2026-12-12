@@ -94,23 +94,8 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 .tip strong{font-size:15px}.tip small{color:var(--mint);font-weight:600}.tip .line{margin-bottom:4px}
 @media(max-width:370px){.bar{gap:0;padding:3px 5px}.bar button{padding:0 6px;font-size:11px}.bar kbd{font-size:10px}}
 @media(max-width:300px){.bar button kbd{display:none}}
-.advance-hint{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px 8px;
-  margin-left:5px;min-width:0;line-height:14px;white-space:nowrap;cursor:default}
-.advance-label{display:inline-flex;align-items:center;gap:5px;color:var(--fg);font-size:12px;font-weight:600}
-.advance-label::before{content:'';width:8px;height:10px;background:var(--active);
-  clip-path:polygon(0 0,100% 50%,0 100%)}
-.advance-keys{display:inline-flex;align-items:center;gap:3px;letter-spacing:0;font-size:11px}
-.advance-keys kbd{background:var(--tone);color:var(--active);font:600 11px/17px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  padding:0 5px;border:1px solid color-mix(in srgb,var(--active) 32%,transparent);border-radius:5px}
-@container (max-width:435px){
-  .advance-hint{flex-direction:column;flex-wrap:nowrap;gap:1px;margin-left:3px}
-  .advance-label{font-size:11px;line-height:13px;gap:4px}
-  .advance-label::before{width:6px;height:8px}
-  .advance-keys kbd{font-size:10px;line-height:12px;padding:0 4px;border-radius:4px}
-}
 @container (max-width:270px){
   .bar button kbd,.bar .count{display:none}
-  .advance-label::before{display:none}
 }
 `;
 

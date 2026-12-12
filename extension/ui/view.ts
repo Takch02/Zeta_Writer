@@ -1,10 +1,11 @@
 import type { WriterOptions, Edit } from '../types';
 import { actionEdit, currentSpan, isEmptyPair, isLookupKey, keyAction } from '../core/writing';
 import { quickView } from '../core/characters';
-import { advanceButton, anchor as findAnchor, applyEdit } from '../content/editor';
+import { anchor as findAnchor, applyEdit } from '../content/editor';
 import { detail, watchRoster } from '../content/roster';
 import { el, icon, btn } from './elements';
 import { styles } from './style';
+import { overlayOpen, plainKey } from '../content/navigation';
 import { createCharacterPanel } from './character-panel';
 
 // Connect the chat input, toolbar and character panel for a single composer.
@@ -72,18 +73,9 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
   const at = btn('등장인물 목록', '', () => reader.open(), null, '인물');
   const count = el('span', 'count');
   const searchKey = el('kbd', '', '/');
-  let lastAdvance = 0;
   at.prepend(searchKey);
   at.append(count);
   const state = el('span', 'state');
-  // Informational only. Keep the native ▶ as the only clickable action.
-  const advanceHint = el('span', 'advance-hint');
-  const advanceLabel = el('span', 'advance-label', '내 대사 없이 진행');
-  const advanceKeys = el('span', 'advance-keys');
-  advanceKeys.append(el('kbd', '', 'Ctrl'), el('span', '', '+'), el('kbd', '', 'Enter'));
-  advanceHint.append(advanceLabel, advanceKeys);
-  advanceHint.title =
-    '입력창이 비었을 때 Ctrl과 Enter를 함께 누르면 다음 장면으로 넘어가요. Mac에서는 Control 키를 써요.';
   let autoGap = -1;
   const roster = watchRoster(options, refresh);
   const reader = createCharacterPanel({
@@ -109,7 +101,7 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
     },
     'fold',
   );
-  bar.append(mark, at, state, advanceHint, fold);
+  bar.append(mark, at, state, fold);
   function notify(message: string) {
     toast.textContent = message;
     toast.hidden = false;
@@ -137,7 +129,6 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
         ? 'Enter 전송 · Tab 대사'
         : 'Enter 전송'
       : '지문 입력 중';
-    advanceHint.hidden = !options.advance || !!value || reader.isOpen || folded;
     searchKey.hidden = !options.shortcuts;
     count.textContent = String(roster.cards().length);
     count.classList.toggle('fresh', roster.hasNew());
@@ -255,6 +246,11 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
   });
   on(input, 'focus', redraw);
   on(input, 'select', redraw);
+  let confirmUntil = 0;
+  function cancelBack() { confirmUntil = 0; }
+  on(input, 'input', cancelBack);
+  on(window, 'blur', cancelBack);
+  on(document, 'pointerdown', cancelBack, true);
   const isEscape = (e: KeyboardEvent) => e.key === 'Escape' || e.code === 'Escape';
   // Some IMEs swallow keydown. Also keep the matching keyup out of the
   // site's chat shortcuts, which can blur the newly focused textarea.
@@ -295,6 +291,21 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
         return;
       }
       if (composing || e.isComposing || e.keyCode === 229) return;
+      if (!isEscape(e)) cancelBack();
+      if (e.key === 'Escape' && !reader.isOpen && options.roomBack && plainKey(e) &&
+          (e.target === input || e.target === document.body) && !overlayOpen()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) return;
+        if (input.value && Date.now() >= confirmUntil) {
+          confirmUntil = Date.now() + 2400;
+          notify('작성 중인 글이 사라질 수 있어요. 나가려면 Esc를 한 번 더 누르세요.');
+          return;
+        }
+        cancelBack();
+        options.roomBack();
+        return;
+      }
       if (inReader && reader.reading) {
         if (e.target === input && e.key === 'Enter') {
           e.preventDefault();
@@ -317,26 +328,6 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
         document.activeElement === input
       )
         options.expectResume?.();
-      if (
-        options.advance &&
-        e.ctrlKey &&
-        e.key === 'Enter' &&
-        !e.metaKey &&
-        !e.altKey &&
-        !e.shiftKey
-      ) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (reader.isOpen || !e.isTrusted || e.repeat || input.value !== '') return;
-        const button = advanceButton(input);
-        if (!button) return notify('지금은 진행 버튼을 사용할 수 없어요.');
-        const now = Date.now();
-        if (now - lastAdvance < 800) return;
-        lastAdvance = now;
-        options.expectResume?.();
-        button.click();
-        return;
-      }
       if (
         !reader.isOpen &&
         options.shortcuts &&
@@ -436,6 +427,7 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
   redraw();
   return {
     host,
+    panelOpen: () => reader.isOpen,
     lookup: (name: string) => reader.open(true, name),
     refresh,
     input,
