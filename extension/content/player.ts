@@ -144,8 +144,8 @@ function confirmedProfile(dialog: Element, button: HTMLButtonElement | null | un
   );
   const observer = new MutationObserver(inspect);
   async function configure() {
-    const prefs = await settings({ enabled: true, playerSync: true });
-    enabled = prefs.enabled && prefs.playerSync;
+    const prefs = await settings({ enabled: true });
+    enabled = prefs.enabled;
     observer.disconnect();
     discard();
     last = '';
@@ -160,7 +160,7 @@ function confirmedProfile(dialog: Element, button: HTMLButtonElement | null | un
     inspect();
   }
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.enabled || changes.playerSync || changes.rosterReset))
+    if (area === 'local' && (changes.enabled || changes.profiles || changes.rosterReset))
       configure();
   });
   window.addEventListener('pagehide', discard);

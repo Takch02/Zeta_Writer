@@ -8,3 +8,7 @@ export async function sessionValue<T>(key: string) {
   const data = await chrome.storage.session.get<Record<string, T | undefined>>(key);
   return data[key];
 }
+export async function localValue<T>(key: string) {
+  const data = await chrome.storage.local.get<Record<string, T | undefined>>(key);
+  return data[key];
+}

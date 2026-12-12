@@ -29,7 +29,6 @@ export interface RoomContext {
 }
 export interface WriterOptions {
   tab: boolean;
-  spacing?: boolean;
   shortcuts: boolean;
   advance: boolean;
   hover: boolean;
@@ -41,9 +40,9 @@ export interface WriterOptions {
 }
 export type WorkerMessage =
   | { type: 'clearRecords' }
-  | { type: 'setSync'; name: 'profiles' | 'playerSync'; value: boolean }
+  | { type: 'setSync'; name: 'profiles'; value: boolean }
   | { type: 'player'; room: string; player: Player }
-  | { type: 'profile'; plot: string; title: string; cards: Card[]; fromRoom?: string }
+  | { type: 'profile'; plot: string; title: string; cards: Card[]; fromRoom?: string; complete?: boolean }
   | { type: 'roomChanged' }
   | { type: 'context' }
   | { type: 'remember'; room: string; epoch: number; names: string[] };

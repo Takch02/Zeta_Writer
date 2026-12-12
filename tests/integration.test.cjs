@@ -52,11 +52,13 @@ function browser() {
   const call = (msg, sender = frame) => new Promise((resolve) => handler(msg, sender, resolve));
   return { call, chrome, room };
 }
-test('워커는 같은 탭의 상위 문서에서 방을 조회하고, 공개 소개만 세션에 기록', async () => {
+test('워커는 같은 탭의 상위 문서에서 방을 조회하고, 공개 소개를 로컬에 기록', async () => {
   const { call, chrome, room } = browser();
   await call({ type: 'profile', title: '테스트', plot: 'x', cards: [{ name: '봄' }] }, outer);
   assert.equal((await call({ type: 'context' })).cards[0].name, '봄');
-  assert.deepEqual(chrome.storage.local.data, {profileRevision:1});
+  assert.equal(chrome.storage.local.data.profileRevision, 1);
+  assert.ok(chrome.storage.local.data['profile:테스트']);
+  assert.deepEqual(chrome.storage.session.data, {});
   room.title = '다른 작품';
   assert.equal((await call({ type: 'context' })).cards.length, 0);
   room.room = '';
@@ -167,6 +169,7 @@ class Element {
   dispatchEvent(e) {
     const obj = {
       target: this,
+      composedPath() { return [this.target]; },
       preventDefault() {
         this.prevented = true;
       },
@@ -243,6 +246,7 @@ async function mounted(failSettings = false) {
   let refresh, storageChange;
   let observe, mutateComposer;
   const frame = new Element('window');
+  const parentWindow = {};
   const context = vm.createContext({
     innerHeight: 720,
     innerWidth: 480,
@@ -251,7 +255,7 @@ async function mounted(failSettings = false) {
     setTimeout,
     setInterval: () => {},
     document: doc,
-    top: {},
+    top: parentWindow,
     window: frame,
     HTMLTextAreaElement: Element,
     InputEvent: class {
@@ -300,7 +304,7 @@ async function mounted(failSettings = false) {
     await tick();
   };
   const change = async (names) => {
-    doc.images = names.map((alt) => ({ alt }));
+    doc.images = names.map((alt) => typeof alt === "string" ? { alt } : alt);
     observe();
     await new Promise((resolve) => setTimeout(resolve, 130));
     await tick();
@@ -311,7 +315,7 @@ async function mounted(failSettings = false) {
     field.dispatchEvent({ type: 'input' });
     return field;
   };
-  return { doc, input, host, root, type, key, button, update, box, room, chrome, change, search, frame, mutateComposer, storageChange };
+  return { parentWindow, doc, input, host, root, type, key, button, update, box, room, chrome, change, search, frame, mutateComposer, storageChange };
 }
 test('실제 뷰 연결부터 Tab 입력, 메뉴 선택, Enter 전달까지', async () => {
   const { key, type, input, root, button } = await mounted();
@@ -344,7 +348,7 @@ test('메모 UI를 없애고 이전 메모가 공개 프로필을 가리지 않�
   chrome.storage.local.data['notes:abc'] = [{ name: '별하', text: '이전 메모' }];
   const text =
     '외모: ' + '단정한 인상. '.repeat(65) + '\n성격: 쾌활하다. 낯을 가린다.\n기타: 마지막 문장.';
-  chrome.storage.session.data['profile:테스트'] = [{ plot: 'x', cards: [{ name: '별하', text }] }];
+  chrome.storage.local.data['profile:테스트'] = [{ plot: 'x', cards: [{ name: '별하', text }] }];
   await update();
   type('안녕');
   button('등장인물 목록').click();
@@ -384,18 +388,16 @@ test('읽는 도중 마우스 이탈과 발화자 추가에도 상세가 유지�
   assert.equal(root().querySelector('.rows').scrollTop, 142);
   assert.equal(input.value, '작성 중');
 });
-test('인물 전환과 Esc 복귀 후 초안과 선택 범위 유지', async () => {
+test('인물 상세와 Esc 복귀 후 초안과 선택 범위 유지', async () => {
   const { type, input, button, key, root } = await mounted();
   type('안녕 *고개를 든다*');
   input.setSelectionRange(4, 7);
   button('등장인물 목록').click();
   assert.equal(button('수원 넣기'), undefined);
   button('수원 소개 보기').click();
-  button('다음 인물').click();
-  assert.equal(root().querySelector('.roster-title').textContent, '별하');
-  assert.equal(button('별하 넣기'), undefined);
-  key('Enter');
-  button('이전 인물').click();
+  assert.equal(button('다음 인물'), undefined);
+  assert.equal(button('이전 인물'), undefined);
+  assert.equal(root().querySelectorAll('.page').length, 0);
   assert.equal(root().querySelector('.roster-title').textContent, '수원');
   key('Escape');
   assert.equal(root().querySelector('.panel').hidden, true);
@@ -428,7 +430,7 @@ test('이름표와 뒤늦게 뜬 아바타 중복 제거, 읽으면 새 표시 �
 });
 test('검색 중 새 인물을 추가해도 검색어 유지, 작품에 등록된 사람은 중복 표시하지 않음', async () => {
   const { chrome, update, change, button, root, search, input } = await mounted();
-  chrome.storage.session.data['profile:테스트'] = [
+  chrome.storage.local.data['profile:테스트'] = [
     { plot: 'x', cards: [{ name: '은하', text: '동료' }] },
   ];
   await update();
@@ -458,7 +460,7 @@ test('열린 목록에 새 발화자 자동 등록. 스크롤 후에도 이름 �
 
 test('이름에 마우스를 올리면 공개 소개가 나타나고 벗어나면 닫힘', async () => {
   const { doc, root, chrome, update } = await mounted();
-  chrome.storage.session.data['profile:테스트'] = [
+  chrome.storage.local.data['profile:테스트'] = [
     { plot: 'x', cards: [{ name: '별하', text: '말수가 적은 친구' }] },
   ];
   await update();
@@ -627,13 +629,13 @@ test('검색 단축키 비활성화와 붙여넣기는 원문 보존', async () 
   assert.equal(lookup(key).prevented, undefined);
   assert.equal(input.value, '안녕 @별하 ');
 });
-test('내 설정은 방별 세션에만 보관, 이름만 다시 읽어도 기존 설명 유지', async () => {
+test('내 설정은 방별로 복원, 이름만 다시 읽어도 기존 설명 유지', async () => {
   const { call, chrome, room } = browser();
   const put = (player) => call({ type: 'player', room: 'abc', player }, outer);
   assert.ok(await put({ name: '수원', text: '마술부 소속' }));
   await put({ name: '수원', text: '', partial: true });
   assert.equal((await call({ type: 'context' })).player.text, '마술부 소속');
-  assert.deepEqual(chrome.storage.local.data, {});
+  assert.equal(chrome.storage.local.data["player:abc"].text, "마술부 소속");
   room.room = 'xyz';
   assert.equal(await put({ name: '은하', text: '내용' }), false);
   assert.equal((await call({ type: 'context' })).player, null);
@@ -641,18 +643,38 @@ test('내 설정은 방별 세션에만 보관, 이름만 다시 읽어도 기�
   await put({ name: '은하', text: '', partial: true });
   assert.equal((await call({ type: 'context' })).player.text, '');
 });
-test('내 프로필 읽기 해제 및 외부 프레임의 임의 프로필 변경 차단', async () => {
+test('이전 자동 연결 설정 무시 및 외부 프레임의 임의 프로필 변경 차단', async () => {
   const { call, chrome } = browser();
   const message = { type: 'player', room: 'abc', player: { name: '수원', text: '등장' } };
   await call(message, frame);
   assert.deepEqual(chrome.storage.session.data, {});
   chrome.storage.local.data.playerSync = false;
+  assert.equal(await call(message, outer), true);
+  chrome.storage.local.data.enabled = false;
   assert.equal(await call(message, outer), false);
   assert.deepEqual(chrome.storage.session.data, {});
 });
-test('나와 동명이인인 캐릭터를 구별하고 나로 검색해 내 설정 열기', async () => {
+test('이전에 자동 등록한 내 이름은 프로필을 연결하거나 수정해도 한 번만 표시한다', async () => {
+  const { chrome, update, button, root, search } = await mounted();
+  button('등장인물 목록').click();
+  assert.ok(button('수원 소개 보기'));
+  for (const text of ['사진부', '방송부']) {
+    chrome.storage.local.data['player:abc'] = { name: '수원', text };
+    await update();
+    assert.ok(button('내 설정 보기'));
+    assert.equal(button('수원 소개 보기'), undefined);
+    assert.equal(root().querySelector('.count').textContent, '1');
+    assert.equal(root().querySelectorAll('.row').length, 2);
+  }
+  search('수원');
+  assert.equal(root().querySelectorAll('.row').length, 1);
+  button('내 설정 보기').click();
+  assert.equal(root().querySelector('.description').textContent, '방송부');
+});
+test('작품 공개 소개에 있는 동명이인은 내 프로필과 구별한다', async () => {
   const { key, search, chrome, update, button, root, input } = await mounted();
-  chrome.storage.session.data['player:abc'] = { name: '수원', text: '사진부' };
+  chrome.storage.local.data['profile:테스트'] = [{ plot:'x', cards:[{name:'수원',text:'축구부'}] }];
+  chrome.storage.local.data['player:abc'] = { name: '수원', text: '사진부' };
   await update();
   lookup(key);
   assert.ok(button('내 설정 보기'));
@@ -723,7 +745,7 @@ test('첫 설정에서 선택한 프로필은 창이 닫히고 같은 작품의 
           return true;
         },
       },
-      storage: { local: { get: async (v) => v }, onChanged: { addListener() {} } },
+      storage: { local: { get: async (v) => v }, onChanged: { addListener(fn) { listeners.storage = fn; } } },
     },
   });
   load(context,'content/player',{'content/profile': context.ZWProfile});
@@ -758,6 +780,14 @@ test('첫 설정에서 선택한 프로필은 창이 닫히고 같은 작품의 
   assert.equal(sent[0].room, 'first');
   assert.equal(sent[0].player.name, '아라');
   assert.equal(sent[0].player.text, '천문부장');
+  doc.querySelectorAll = () => [{getClientRects:()=>[{}],getAttribute:()=> 'Chat menu',
+    querySelectorAll:()=>[{children:[{innerText:'대화 프로필'},{innerText:'아라'}]}]}];
+  observer();
+  observer();
+  assert.equal(sent.length,2);
+  listeners.storage({profiles:{newValue:false}},'local');
+  await tick();
+  assert.equal(sent.length,3);
   assert.equal(timer, null);
 });
 
@@ -767,7 +797,7 @@ test('도감 목록에서 화살표가 있는 행을 누르면 한 명의 원문
     '관계: 옆 반 친구\n성격: 장난기가 많다. 집에서는 과묵하다.\n기타: ' +
     '별을 관찰한다. '.repeat(45) +
     '마지막 문장.';
-  chrome.storage.session.data['profile:테스트'] = [{ plot: 'x', cards: [{ name: '별하', text }] }];
+  chrome.storage.local.data['profile:테스트'] = [{ plot: 'x', cards: [{ name: '별하', text }] }];
   await update();
   type('고개를 든다.');
   button('등장인물 목록').click();
@@ -791,7 +821,7 @@ test('도감 목록에서 화살표가 있는 행을 누르면 한 명의 원문
 
 test('제목과 이름 표기가 다르면 두 표기로 검색해도 한 카드만 유지', async () => {
   const { chrome, update, button, root, search } = await mounted();
-  chrome.storage.session.data['profile:테스트'] = [
+  chrome.storage.local.data['profile:테스트'] = [
     {
       plot: 'x',
       cards: [{ name: '별하', text: '이름: 별아\n성격: 끈기가 있다.\n기타: 가람의 친구.' }],
@@ -811,10 +841,10 @@ test('제목과 이름 표기가 다르면 두 표기로 검색해도 한 카드
   search('없는 이름');
   assert.equal(root().querySelectorAll('.row').length, 0);
 });
-test('성격 우선 발췌, 원문 보기 전환, 다른 사람과의 관계, 초안과 검색어 유지', async () => {
+test('성격 우선 발췌, 다른 사람과의 관계, 초안과 검색어 유지', async () => {
   const { chrome, update, button, root, search, type, input } = await mounted();
   const text = '직업: 선생님\n\n**성격**\n- 다정함\n\n해솔과의 관계: 첫째 제자.\n  마지막 줄.';
-  chrome.storage.session.data['profile:테스트'] = [{plot:'x',cards:[{name:'별하',text}]}];
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x',cards:[{name:'별하',text}]}];
   await update();
   type('내 초안');
   button('등장인물 목록').click();
@@ -823,11 +853,8 @@ test('성격 우선 발췌, 원문 보기 전환, 다른 사람과의 관계, �
   assert.equal(root().querySelector('.excerpt').textContent, '다정함');
   button('별하 소개 보기').click();
   assert.ok(root().querySelectorAll('.term').some(t=>t.textContent==='해솔과의 관계'));
-  button('원문 보기').click();
-  assert.equal(root().querySelector('.original').textContent,text);
-  assert.equal(root().querySelector('.original').hidden,false);
-  button('항목별 보기').click();
-  assert.equal(root().querySelector('.original').hidden,true);
+  assert.equal(button('원문 보기'), undefined);
+  assert.ok(root().querySelector('.formatted'));
   button('목록으로 돌아가기').click();
   assert.equal(root().querySelector('.search').value,'별하');
   assert.equal(input.value,'내 초안');
@@ -837,7 +864,7 @@ test('첫 줄 정보는 이름 옆에, 상세는 원래 순서와 작품별 제�
   const { chrome, update, button, root } = await mounted();
   const text = '25 ｜ 남 ｜ 3세대\n외모\n단발\n소원\n소풍\n성격\n외향적이다.\n말투\n존댓말\n기피 대상\n폭우';
   const cards=[{name:'별하',text,headings:[3,9]},{name:'수원',text:'18살(고2)\n필름 사진을 찍는다.다음 이야기.'}];
-  chrome.storage.session.data['profile:테스트'] = [{plot:'x',cards}];
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x',cards}];
   await update();
   button('등장인물 목록').click();
   assert.equal(button('수원 소개 보기').querySelector('.basics').textContent,'18살(고2)');
@@ -846,14 +873,14 @@ test('첫 줄 정보는 이름 옆에, 상세는 원래 순서와 작품별 제�
   button('별하 소개 보기').click();
   assert.deepEqual(root().querySelectorAll('.term').map(t=>t.textContent),['외모','소원','성격','말투','기피 대상']);
   assert.equal(root().querySelector('.description').textContent,'25 ｜ 남 ｜ 3세대');
-  button('원문 보기').click();
-  assert.equal(root().querySelector('.original').textContent,text);
+  assert.equal(button('원문 보기'), undefined);
+  assert.ok(root().querySelector('.formatted'));
 });
 
 test('도감에서 아이콘 제목을 원래 순서로 렌더링하고 긴 제목 아래에 본문을 둔다', async () => {
   const { chrome, update, button, root } = await mounted();
   const text = '◈ 성별/나이: 여성, 25세\n◈ 성격: 차분 / 신중\n◈ 팀원을 대하는 태도: 친절함\n◈ 서하를 대하는 태도: 편하게 말함';
-  chrome.storage.session.data['profile:테스트'] = [{plot:'x',cards:[{name:'별하',text}]}];
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x',cards:[{name:'별하',text}]}];
   await update();
   button('등장인물 목록').click();
   assert.equal(button('별하 소개 보기').querySelector('.excerpt').textContent,'차분 / 신중');
@@ -862,34 +889,31 @@ test('도감에서 아이콘 제목을 원래 순서로 렌더링하고 긴 제�
     ['성별/나이','성격','팀원을 대하는 태도','서하를 대하는 태도']);
   assert.equal(root().querySelectorAll('.part').length,4);
   assert.equal(root().querySelectorAll('.stacked').length,2);
-  button('원문 보기').click();
-  assert.equal(root().querySelector('.original').textContent,text);
-  assert.equal(root().querySelector('.original').hidden,false);
+  assert.equal(button('원문 보기'), undefined);
+  assert.ok(root().querySelector('.formatted'));
 });
 
-test('한 줄 소개에서 성격 일곱 항목을 목록으로 보여주고 원문은 그대로 유지한다', async () => {
+test('한 줄 소개에서 성격 일곱 항목을 목록으로 보여준다', async () => {
   const { chrome, update, button, root } = await mounted();
   const values = ['매우 신중함','낯을 많이 가림','용감함','성실함','장난기 있음','예의 바름','차분함'];
   const text = '■나이 27세  ■외모 단발  ■성격 -' + values.join(' -') + '  ■특징 꼼꼼히 기록한다.';
-  chrome.storage.session.data['profile:테스트'] = [{plot:'x', cards:[{name:'별하',text}]}];
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x', cards:[{name:'별하',text}]}];
   await update();
   button('등장인물 목록').click();
   assert.equal(button('별하 소개 보기').querySelector('.excerpt').textContent,'매우 신중함 · 낯을 많이 가림');
   button('별하 소개 보기').click();
   assert.deepEqual(root().querySelectorAll('.term').map(t=>t.textContent), ['나이','외모','성격','특징']);
   assert.deepEqual(root().querySelectorAll('.bullet').map(t=>t.textContent), values);
-  button('원문 보기').click();
-  assert.equal(root().querySelector('.original').textContent,text);
-  assert.equal(root().querySelector('.original').hidden,false);
-  button('항목별 보기').click();
-  assert.equal(root().querySelector('.formatted').hidden,false);
+  assert.equal(button('원문 보기'), undefined);
+  assert.ok(root().querySelector('.formatted'));
+  assert.equal(root().querySelectorAll('.description').at(-1).textContent, '꼼꼼히 기록한다.');
 });
 
 test('모호한 소개를 누르면 항목표로 바꾸지 않고 원래 표시와 줄 순서로 바로 읽는다', async () => {
   const { chrome, update, button, root } = await mounted();
   const text = '성격: 낙천적임\n\n일기\n유성우를 기다린다.\n<별을 보러 가자>';
   const card = { name:'별하', text, layout:{bold:[2],list:[3,4]}, headings:[2] };
-  chrome.storage.session.data['profile:테스트'] = [{plot:'x',cards:[card]}];
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x',cards:[card]}];
   await update();
   button('등장인물 목록').click();
   assert.equal(button('별하 소개 보기').querySelector('.excerpt').textContent, '낙천적임');
@@ -905,7 +929,7 @@ test('모호한 소개를 누르면 항목표로 바꾸지 않고 원래 표시�
 test('같은 성격의 두 인물은 명시된 짧은 역할로 구분한다', async () => {
   const { chrome, update, button } = await mounted();
   const cards = [{name:'별하',text:'성격: 차분함\n직업: 선생님'},{name:'수원',text:'성격: 차분함\n역할: 천문부 부장'}];
-  chrome.storage.session.data['profile:테스트'] = [{plot:'x',cards}];
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x',cards}];
   await update();
   button('등장인물 목록').click();
   assert.equal(button('별하 소개 보기').querySelector('.basics').textContent,'선생님');
@@ -915,7 +939,7 @@ test('같은 성격의 두 인물은 명시된 짧은 역할로 구분한다', a
 test('정확한 이름은 바로 펼치고 검색을 고치면 다시 목록을 표시한다', async () => {
   const { key, search, type, input, root, doc, host, update, chrome } = await mounted();
   const text = '정보\n실명: 한별하\n활동명: 샛별\n성격과 말투\n- 꼼꼼함, 존댓말\n- 친구 앞에서는 다르다.';
-  chrome.storage.session.data['profile:테스트'] = [{plot: 'x', cards: [
+  chrome.storage.local.data['profile:테스트'] = [{plot: 'x', cards: [
     {name: '별하', text}, {name: '별하늘', text: '역할: 별하의 단짝'},
   ]}];
   await update();
@@ -964,17 +988,16 @@ test('바로 보기에서 목록으로 이동하고 수동 상세를 한 번에 
   assert.equal(input.value, '');
 });
 
-test('바로 보기에서는 원문 전환과 Enter가 초안에 영향을 주지 않는다', async () => {
+test('바로 보기에서는 Enter가 초안에 영향을 주지 않는다', async () => {
   const { key, type, search, input, root, chrome, button, update, doc } = await mounted();
   const text = '직업: 사진가\n성격: 털털함';
-  chrome.storage.session.data['profile:테스트'] = [{plot:'x',cards:[{name:'별하',text}]}];
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x',cards:[{name:'별하',text}]}];
   await update();
   type('초안 ');
   lookup(key);
   const field = search('별하');
-  button('원문 보기').click();
-  assert.equal(root().querySelector('.original').hidden, false);
-  assert.equal(root().querySelector('.original').textContent, text);
+  assert.equal(button('원문 보기'), undefined);
+  assert.ok(root().querySelector('.formatted'));
   assert.equal(field.dispatchEvent({type:'keydown',key:'Enter',isComposing:true}).prevented, undefined);
   assert.equal(doc.activeElement,field);
   assert.ok(field.dispatchEvent({type:'keydown',key:'Enter'}).prevented);
@@ -989,7 +1012,7 @@ const releaseEsc = ({frame, doc}) =>
 async function composingSearch() {
   const app = await mounted();
   const {chrome, update, type, input, key, search} = app;
-  chrome.storage.session.data['profile:테스트'] = [{plot:'x',cards:[
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x',cards:[
     {name:'한지민',text:'성격: 차분함'},
   ]}];
   await update();
@@ -1502,7 +1525,6 @@ test('삭제와 등록을 직렬화하고 삭제 직전 뷰의 재시도를 차�
 });
 test('설정 변경 전후의 저장 요청이 프로필 해제와 재활성화 사이에 남지 않는다',async()=>{
   for (const [name,message] of [
-    ['playerSync',{type:'player',room:'abc',player:{name:'나래',text:'설명'}}],
     ['profiles',{type:'profile',plot:'x',title:'테스트',cards:[{name:'유리'}]}],
   ]) {
     const {call,chrome}=browser();
@@ -1539,7 +1561,7 @@ test('공개 소개 변경 신호로 열린 목록을 갱신하고 잘못된 작
   const app=await mounted();
   app.button('등장인물 목록').click();
   for (const plot of ['x','other']) {
-    app.chrome.storage.session.data['profile:테스트']=[{plot,cards:[{name:'수정'}]}];
+    app.chrome.storage.local.data['profile:테스트']=[{plot,cards:[{name:'수정'}]}];
     app.storageChange({profileRevision:{newValue:1}},'local');
     await tick();
     assert.equal(!!app.button('수정 소개 보기'),plot==='x');
@@ -1553,7 +1575,7 @@ test('설정 읽기가 한 번 실패하면 추가 입력 없이 복구한다', 
 });
 test('등록 확인 전 실패는 재시도하고 도감 종료 후에는 멈춘다', async () => {
   let name='호수', calls=[];
-  const ZW={speakers:()=>[name]};
+  const ZW={speakerRows:()=>[{name,node:{}}]};
   const {watchRoster}=load(vm.createContext({document:{body:{}},MutationObserver:class{observe(){}},setTimeout,clearTimeout}),'content/roster',{'content/editor':ZW});
   const roster=watchRoster({cards:[],remember:async names=>{
     calls.push(names.join());
@@ -1597,4 +1619,147 @@ test('체험 예시 삽입 실패를 알리고 성공한 경우에만 완료한�
   ZW.applyEdit=()=>null;
   action.onclick();
   assert.equal(action.lastChild.textContent,'✓');
+});
+
+test('세션 종료 후 작품 버튼이 늦게 나타나도 확인했던 방의 소개만 복구한다', async () => {
+  const { call, room, chrome } = browser();
+  const profile = { type:'profile', plot:'x', title:room.title, cards:[{name:'봄', text:'사진부'}] };
+  await call(profile, outer);
+  await call({type:'context'});
+  await call({...profile, cards:[{name:'봄', text:''}]}, outer);
+  await call({type:'player', room:room.room, player:{name:'나',text:'개인 설정'}}, outer);
+  assert.equal(chrome.storage.local.data["player:abc"].text,"개인 설정");
+  await chrome.storage.session.clear();
+  delete room.plot;
+  room.title = '';
+  const restored = await call({type:'context'});
+  assert.equal(restored.cards[0].text, '사진부');
+  assert.equal(restored.player.text, "개인 설정");
+  room.plot = 'other';
+  assert.equal((await call({type:'context'})).cards.length, 0);
+  delete room.plot;
+  room.room = 'xyz';
+  room.title = profile.title;
+  assert.equal((await call({type:'context'})).cards.length, 0);
+});
+
+test('공개 소개를 다시 열면 갱신되고 전체 삭제 후에는 방 연결까지 지운다', async () => {
+  const {call, room, chrome} = browser();
+  for (const text of ['예전 소개', '새 소개']) {
+    await call({type:'profile', plot:'x', title:room.title, fromRoom:room.room, cards:[{name:'봄',text}]},outer);
+  }
+  delete room.plot;
+  assert.equal((await call({type:'context'})).cards[0].text, '새 소개');
+  assert.equal(await call({type:'clearRecords'}, {id:'writer',url:chrome.runtime.getURL('popup/popup.html')}),true);
+  assert.equal(chrome.storage.local.data['profile:테스트'], undefined);
+  assert.equal(chrome.storage.local.data['roomPlot:abc'], undefined);
+  assert.equal((await call({type:'context'})).cards.length, 0);
+});
+
+test('이전 버전에서 띄어쓰기를 꺼 두었어도 Tab으로 한 칸만 띄운다', async () => {
+  const { input, key, type, chrome, update } = await mounted();
+  chrome.storage.local.data.spacing = false;
+  await update();
+  for (const draft of ['안녕', '안녕 ']) {
+    type(draft);
+    key('Tab');
+    assert.equal(input.value, '안녕 **');
+    key('Tab');
+    assert.equal(input.value, draft);
+  }
+});
+
+test('프로필을 열지 않아도 내 발화의 뒤쪽 아바타에서 이름을 연결한다',async()=>{
+  const {change,button,chrome}=await mounted();
+  const avatar = {alt:'하늘',closest:()=>({previousElementSibling:{innerText:'하늘\n안녕'}})};
+  await change([avatar]);
+  button('등장인물 목록').click();
+  assert.ok(button('내 설정 보기'));
+  assert.equal(button('하늘 소개 보기'),undefined);
+  assert.doesNotMatch(JSON.stringify(chrome.storage.local.data),/하늘|안녕/);
+});
+test('저장을 끄면 기기에서 프로필을 지우고 세션 안에서만 자동 연결한다',async()=>{
+  const {call,chrome}=browser();
+  const msg={type:'player',room:'abc',player:{name:'나래',text:'연극부'}};
+  await call(msg,outer);
+  await call({type:'setSync',name:'profiles',value:false},popup);
+  assert.equal(chrome.storage.local.data['player:abc'],undefined);
+  await call(msg,outer);
+  assert.equal((await call({type:'context'})).player.text,'연극부');
+  await chrome.storage.session.clear();
+  assert.equal((await call({type:'context'})).player,null);
+});
+
+test('도감 안쪽과 인물 버튼은 유지하고 바깥 클릭은 초안과 클릭 동작을 보존하며 닫는다', async () => {
+  const { doc, button, type, input, host, root } = await mounted();
+  type('작성 중');
+  const trigger = button('등장인물 목록');
+  const panel = root().querySelector('.panel');
+  trigger.click();
+  for (const target of [panel, trigger]) {
+    doc.dispatchEvent({type:'pointerdown', target:host(), composedPath:()=>[target,host()]});
+    assert.equal(panel.hidden,false);
+  }
+  const click = doc.dispatchEvent({type:'pointerdown',target:input});
+  assert.equal(panel.hidden,true);
+  assert.equal(click.prevented,undefined);
+  assert.equal(input.value,'작성 중');
+});
+
+test('제타 상위 화면의 바깥 클릭만 상세 화면과 검색창을 닫는다', async () => {
+  const { frame, parentWindow, button, root, key, input, type } = await mounted();
+  type('초안 ');
+  const panel = root().querySelector('.panel');
+  const signal = {type:'message',source:parentWindow,origin:'https://zeta-ai.io',data:'zeta-writer:outside-pointer'};
+  button('등장인물 목록').click();
+  button('별하 소개 보기').click();
+  for (const invalid of [{source:{}},{origin:'https://example.org'},{data:'other'}]) {
+    frame.dispatchEvent({...signal,...invalid});
+    assert.equal(panel.hidden,false);
+  }
+  frame.dispatchEvent(signal);
+  assert.equal(panel.hidden,true);
+  lookup(key);
+  assert.equal(panel.hidden,false);
+  frame.dispatchEvent(signal);
+  assert.equal(panel.hidden,true);
+  assert.equal(input.value,'초안 ');
+});
+
+test('저장을 다시 켜면 세션의 내 소개만 옮기고 이름만 확인해도 보존한다', async()=>{
+  const {call,chrome}=browser();
+  const sync = value => call({type:'setSync',name:'profiles',value},popup);
+  await sync(false);
+  await call({type:'player',room:'abc',player:{name:'솔',text:'친구'}},outer);
+  await chrome.storage.session.set({'seen:abc':['가람']});
+  await sync(true);
+  assert.equal(chrome.storage.session.data['player:abc'],undefined);
+  assert.deepEqual(chrome.storage.session.data['seen:abc'],['가람']);
+  assert.equal(chrome.storage.local.data['seen:abc'],undefined);
+  await call({type:'player',room:'abc',player:{name:'솔',text:'',partial:true}},outer);
+  assert.equal((await call({type:'context'})).player.text,'친구');
+});
+
+test('공개 소개 로딩 중에는 기존 설명을 유지하고 완료 후 삭제를 반영한다', async()=>{
+  const {call,room}=browser();
+  const save = (text,complete) => call({type:'profile',plot:'x',title:room.title,
+    cards:[{name:'봄',text}],complete},outer);
+  await save('사진부',true);
+  await save('',false);
+  assert.equal((await call({type:'context'})).cards[0].text,'사진부');
+  await save('',true);
+  assert.equal((await call({type:'context'})).cards[0].text,'');
+});
+
+test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 새 인물 표시를 유지한다',()=>{
+  let rows=[];
+  const {watchRoster}=load(vm.createContext({document:{body:{}},MutationObserver:class{observe(){} disconnect(){}},setTimeout,clearTimeout}),
+    'content/roster',{'content/editor':{speakerRows:()=>rows}});
+  const roster=watchRoster({cards:[],player:{name:'봄',text:''}},()=>{});
+  roster.scan();
+  rows=[{name:'여름',node:{closest:()=>({previousElementSibling:{innerText:'여름'}})}}];
+  roster.scan();
+  roster.scan();
+  assert.equal(roster.isNew('여름'),true);
+  roster.stop();
 });

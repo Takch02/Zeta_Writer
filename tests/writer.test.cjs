@@ -41,7 +41,7 @@ test('지문 전체 또는 안쪽 문구 전체를 선택하면 별표 한 쌍�
   const text = '🌙 별을 보며\n웃는다';
   const line = '*먼저* 안녕 *' + text + '* 반가워 *끝*';
   const start = line.indexOf(text);
-  const edit = w.actionEdit(line, start, start + text.length, true);
+  const edit = w.actionEdit(line, start, start + text.length);
   const [result] = change(line, edit);
   assert.equal(result, '*먼저* 안녕 ' + text + ' 반가워 *끝*');
   assert.equal(result.slice(edit.start, edit.end), text);
@@ -254,27 +254,27 @@ test('선택한 여러 줄에만 별표를 넣고 제거해도 이모지와 공�
   const prefix = '그래.  ';
   const value = prefix + text + '  안녕';
   const start = prefix.length, end = start + text.length;
-  const [formatted] = change(value, w.actionEdit(value, start, end, true));
+  const [formatted] = change(value, w.actionEdit(value, start, end));
   assert.equal(formatted, prefix + '*' + text + '*  안녕');
-  assert.deepEqual(change(formatted, w.actionEdit(formatted, start + 1, end + 1, true)), [value, start]);
+  assert.deepEqual(change(formatted, w.actionEdit(formatted, start + 1, end + 1)), [value, start]);
 });
 test('여러 지문 중 한 곳을 선택해 해제하면 다른 지문은 그대로 둔다', () => {
   const before = '*웃으며* 그래. *손을 흔든다* 잘 가.';
   const from = before.indexOf('*손');
   const to = before.indexOf(' 잘 가.');
-  assert.deepEqual(change(before, w.actionEdit(before, from, to, true)),
+  assert.deepEqual(change(before, w.actionEdit(before, from, to)),
     ['*웃으며* 그래. 손을 흔든다 잘 가.', from]);
 });
 test('자동 공백은 문장 끝에만 삽입, 남은 길이가 부족하면 생략', () => {
-  assert.deepEqual(change('안녕', w.actionEdit('안녕', 2, 2, true)), ['안녕 **', 4]);
-  assert.deepEqual(change('안녕', w.actionEdit('안녕', 2, 2, true, -1, 4)), ['안녕**', 3]);
-  assert.deepEqual(change('가나', w.actionEdit('가나', 1, 1, true)), ['가**나', 2]);
-  assert.deepEqual(change('*아* 대사', w.actionEdit('*아* 대사', 2, 2, true)), ['*아* 대사', 4]);
-  assert.deepEqual(change('*아*', w.actionEdit('*아*', 2, 2, true, -1, 3)), ['*아*', 3]);
+  assert.deepEqual(change('안녕', w.actionEdit('안녕', 2, 2)), ['안녕 **', 4]);
+  assert.deepEqual(change('안녕', w.actionEdit('안녕', 2, 2, -1, 4)), ['안녕**', 3]);
+  assert.deepEqual(change('가나', w.actionEdit('가나', 1, 1)), ['가**나', 2]);
+  assert.deepEqual(change('*아* 대사', w.actionEdit('*아* 대사', 2, 2)), ['*아* 대사', 4]);
+  assert.deepEqual(change('*아*', w.actionEdit('*아*', 2, 2, -1, 3)), ['*아*', 3]);
 });
-test('설정에서 자동 띄어쓰기를 끄면 기존 동작 유지', () => {
-  assert.deepEqual(change('대사', w.actionEdit('대사', 2, 2, false)), ['대사**', 3]);
-  assert.deepEqual(change('*아*', w.actionEdit('*아*', 2, 2, false)), ['*아*', 3]);
+test('대사와 지문을 오갈 때 기본으로 한 칸 띄운다', () => {
+  assert.deepEqual(change('대사', w.actionEdit('대사', 2, 2)), ['대사 **', 4]);
+  assert.deepEqual(change('*아*', w.actionEdit('*아*', 2, 2)), ['*아* ', 4]);
 });
 test('연속 지문의 경계와 빈 지문 구별', () => {
   assert.equal(w.isEmptyPair('*아**야*', 3, 3), false);

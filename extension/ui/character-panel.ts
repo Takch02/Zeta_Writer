@@ -1,4 +1,4 @@
-import type { WriterOptions, Edit, Card } from '../types';
+import type { Edit, Card } from '../types';
 import { canStartLookup, isLookupKey, keyAction } from '../core/writing';
 import {
   bulletItems,
@@ -15,7 +15,6 @@ interface PanelOptions {
   tip: HTMLElement;
   input: HTMLTextAreaElement;
   roster: ReturnType<typeof watchRoster>;
-  options: WriterOptions;
   redraw: () => void;
   returnToChat: (wait?: boolean) => void;
   cancelReturn: () => void;
@@ -58,7 +57,6 @@ function createCharacterPanel({
   tip,
   input,
   roster,
-  options,
   redraw,
   returnToChat,
   cancelReturn,
@@ -110,18 +108,7 @@ function createCharacterPanel({
     const top = header(item.name);
     top.prepend(btn('목록으로 돌아가기', 'back', backToList, 'left', '목록'));
     const body = biography(item);
-    const actions = el('div', 'reader-actions');
-    const total = menu.matches.length;
-    if (total > 1) {
-      const move = (delta: number) => readCard((index + delta + total) % total);
-      actions.append(
-        btn('이전 인물', 'nav', () => move(-1), 'left'),
-        el('span', 'page', index + 1 + ' / ' + total),
-        btn('다음 인물', 'nav', () => move(1), 'right'),
-      );
-    }
     panel.append(body);
-    if (total > 1) panel.append(actions);
     body.focus({ preventScroll: true });
   }
   function biography(item: Card) {
@@ -132,7 +119,6 @@ function createCharacterPanel({
     body.append(el('div', 'source', item.source));
     const split = readerSections(item);
     const formatted = el('div', 'formatted');
-    const original = originalText(item);
     if (split.length) {
       // Keep the author's order, including unlabelled paragraphs and the opening metadata.
       for (const part of split) {
@@ -147,27 +133,12 @@ function createCharacterPanel({
         } else if (part.body) section.append(el('div', 'description', part.body));
         formatted.append(section);
       }
-      const switchView = btn(
-        '원문 보기',
-        'switch-view',
-        () => {
-          const raw = !formatted.hidden;
-          formatted.hidden = raw;
-          original.hidden = !raw;
-          switchView.textContent = raw ? '항목별 보기' : '원문 보기';
-          switchView.title = switchView.textContent;
-          switchView.setAttribute('aria-label', switchView.textContent);
-          body.scrollTop = 0;
-        },
-        null,
-        '원문 보기',
-      );
-      original.hidden = true;
-      body.querySelector('.source')!.append(switchView);
       body.append(formatted);
+    } else {
+      const original = originalText(item);
+      original.className = 'description original';
+      body.append(original);
     }
-    if (!original.hidden) original.className = 'description original';
-    body.append(original);
     return body;
   }
   function openList(quick = false, query = '') {
@@ -246,7 +217,7 @@ function createCharacterPanel({
     const { rows, search } = menu;
     const items = roster.cards();
     const q = search.value.trim().toLowerCase();
-    const player = options.player;
+    const player = roster.player();
     const selfQuery = player && (q === '나' || q === '내');
     const byName: Card[] = [];
     const byText: Card[] = [];
@@ -321,7 +292,7 @@ function createCharacterPanel({
       const basics = preview.hint;
       if (basics && basics !== preview.excerpt) label.append(el('em', 'basics', basics));
       if (item.self) label.append(el('em', '', item.source));
-      if (preview.label !== '원문' || (!item.self && !basics))
+      if (item.self ? !['공개 소개', '원문'].includes(preview.label) : preview.label !== '원문' || !basics)
         label.append(el('em', 'cue', preview.label));
       copy.append(label);
       if (preview.excerpt) copy.append(el('span', 'excerpt', preview.excerpt));

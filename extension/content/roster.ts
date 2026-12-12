@@ -1,6 +1,6 @@
 import type { Card, WriterOptions } from '../types';
 import { combine } from '../core/characters';
-import { speakerRows, speakers } from './editor';
+import { speakerRows } from './editor';
 
 // Discover names in the current chat. A quotation is read on demand, never sent to storage.
 function recentLines(names: string[], doc = document) {
@@ -25,6 +25,8 @@ function recentLines(names: string[], doc = document) {
 
 function watchRoster(options: WriterOptions, changed: () => void) {
   const seen = new Set(options.seen || []);
+  let inferredName = '';
+  const player = () => options.player || (inferredName ? { name: inferredName, text: '' } : null);
   const fresh = new Set<string>();
   let initialized = false;
   let timer: number | undefined;
@@ -64,15 +66,32 @@ function watchRoster(options: WriterOptions, changed: () => void) {
     timer = undefined;
     const added = [];
     const known = new Set(options.cards.map((c) => c.name));
-    for (const name of speakers()) {
-      if (name === options.player?.name && !known.has(name)) continue;
+    // In our own rows the message precedes the avatar. Require a matching
+    // speaker label, never infer a role from names mentioned in dialogue.
+    const rows = speakerRows();
+    const before = inferredName;
+    for (const { name, node } of rows) {
+      const button = node.closest?.('button');
+      const previous = button?.previousElementSibling as HTMLElement | null;
+      if (!previous || button?.nextElementSibling) continue;
+      const first = previous.innerText?.trim().split(/\n/, 1)[0].trim();
+      if (first === name || previous.previousElementSibling?.textContent?.trim() === name)
+        inferredName = name;
+    }
+    const self = player()?.name;
+    if (self) fresh.delete(self);
+    for (const { name } of rows) {
+      if (name === self && !known.has(name)) continue;
       if (seen.has(name) || seen.size >= 200) continue;
       seen.add(name);
       added.push(name);
       if (initialized && !known.has(name)) fresh.add(name);
     }
     initialized = true;
-    if (!added.length) return;
+    if (!added.length) {
+      if (before !== inferredName) changed();
+      return;
+    }
     for (const name of added) pending.add(name);
     flush();
     changed();
@@ -95,6 +114,7 @@ function watchRoster(options: WriterOptions, changed: () => void) {
   });
   return {
     scan,
+    player,
     isNew: (name: string) => fresh.has(name),
     hasNew: () => fresh.size > 0,
     read: (name: string) => fresh.delete(name),
@@ -103,10 +123,15 @@ function watchRoster(options: WriterOptions, changed: () => void) {
         seen.add(name);
         pending.delete(name);
       }
+      if (options.player) fresh.delete(options.player.name);
       for (const card of options.cards) fresh.delete(card.name);
     },
     cards() {
-      return combine(options.cards, seen);
+      // A speaker may have been seen before the player profile was connected.
+      // Keep the session history intact when switching profiles.
+      const cards = combine(options.cards, seen);
+      const self = player()?.name;
+      return self ? cards.filter((card) => card.name !== self || card.source === '공개 소개') : cards;
     },
     stop() {
       stopped = true;

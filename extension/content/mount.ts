@@ -11,7 +11,6 @@ import { mount } from '../ui/view';
   const defaults = {
     enabled: true,
     tab: true,
-    spacing: true,
     shortcuts: true,
     advance: true,
     hover: true,
@@ -66,6 +65,25 @@ import { mount } from '../ui/view';
     if (width && height && document.elementFromPoint(left + width / 2, top + height / 2) === input)
       input.focus({ preventScroll: true });
   }
+  // Pointer events outside the embedded chat never reach its document.
+  // Only send a fixed dismissal signal, without chat data or pointer coordinates.
+  const dismiss = 'zeta-writer:outside-pointer';
+  if (window === top && location.hostname === 'zeta-ai.io') {
+    document.addEventListener('pointerdown', (event) => {
+      if (!event.isTrusted || !location.pathname.includes('/rooms/')) return;
+      for (const frame of document.querySelectorAll<HTMLIFrameElement>('iframe')) {
+        frame.contentWindow?.postMessage(dismiss, 'https://frame.pingpong.ai');
+      }
+    }, true);
+  } else if (window !== top) {
+    window.addEventListener('message', (event) => {
+      if (event.source !== top || event.origin !== 'https://zeta-ai.io' || event.data !== dismiss)
+        return;
+      cancelResume();
+      instance?.dismissPanel();
+    });
+  }
+
   // Any new navigation or an intentional move to another control wins.
   document.addEventListener('pointerdown', cancelResume, true);
   document.addEventListener('keydown', cancelResume, true);
@@ -155,7 +173,10 @@ import { mount } from '../ui/view';
       },
     };
     if (instance?.host.isConnected && instance.input === input && roomId === ctx.room) {
-      if (JSON.stringify(instance.options.cards) !== JSON.stringify(next.cards))
+      if (
+        JSON.stringify(instance.options.cards) !== JSON.stringify(next.cards) ||
+        JSON.stringify(instance.options.player) !== JSON.stringify(next.player)
+      )
         instance.closeReader?.();
       Object.assign(instance.options, next);
       instance.theme();
@@ -194,14 +215,17 @@ import { mount } from '../ui/view';
       inspect(true);
       return;
     }
-    if (area === 'local' && (changes.playerSync || changes.profiles)) instance?.close();
+    if (area === 'local' && changes.profiles) instance?.close();
     if (
       area === 'local' &&
       Object.keys(changes).some(
-        (k) => k in defaults || k === 'profiles' || k === 'playerSync' || k === 'profileRevision',
+        (k) => k in defaults || k === 'profiles' || k === 'profileRevision',
       )
     )
       inspect(true);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) inspect(true);
   });
   window.addEventListener('pageshow', () => inspect(true));
   window.addEventListener('focus', () => inspect(true));
