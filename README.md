@@ -26,7 +26,7 @@
 
 PC용 Chrome 110 이상에서 사용할 수 있습니다. Node.js나 API 키는 필요 없습니다.
 
-1. [**GitHub Releases**](https://github.com/Takch02/Zeta_Writer/releases/latest)의 **Assets**에서 **`ZetaWriter-버전.zip`**(예시 `ZetaWriter-1.7.2.zip`)을 내려받아 압축을 풉니다. `Source code (zip)`은 개발용 소스입니다.
+1. [**GitHub Releases**](https://github.com/Takch02/Zeta_Writer/releases/latest)의 **Assets**에서 **`ZetaWriter-버전.zip`**(예시 `ZetaWriter-1.7.3.zip`)을 내려받아 압축을 풉니다. `Source code (zip)`은 개발용 소스입니다.
 2. Chrome 주소창에 `chrome://extensions`를 입력하고 오른쪽 위 **개발자 모드**를 켭니다.
 3. **압축해제된 확장 프로그램을 로드합니다**를 누르고 **`ZetaWriter/dist`** 폴더를 선택합니다. 이 폴더 바로 아래에 `manifest.json`이 있어야 합니다. 설치 후에도 폴더를 그대로 두세요.
 4. [제타 대화 목록](https://zeta-ai.io/ko/rooms)에 로그인하고 한국어 일반 대화방을 엽니다. 이미 열어 둔 탭은 새로고침합니다.
