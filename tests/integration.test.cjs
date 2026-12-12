@@ -1657,7 +1657,13 @@ test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입�
     storage:{onChanged:{addListener(fn){change=fn;}}}};
   const back = {getClientRects:()=>[{}],click(){clicks.push('back');}};
   doc.querySelectorAll = q => q === 'main a[href]' ? links : q.startsWith('nav ') ? [back] : [];
+  let onChange;
   const ctx = vm.createContext({chrome,location,document:doc,window:win,URLSearchParams,
+    MutationObserver:class {
+      constructor(fn){this.fn=fn;}
+      observe(){onChange=this.fn;}
+      disconnect(){onChange=null;}
+    },
     getComputedStyle:()=>({visibility:'visible'})});
   load(ctx,'content/navigation',{storage:{settings:async s=>s}}).installNavigation();
   await tick();
@@ -1677,9 +1683,10 @@ test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입�
   press('Enter','keyup');
   assert.deepEqual(clicks,['a']);
   location.pathname = '/ko/rooms/a';
-  let signals = 0;
+  let signals = 0, retries = 0;
   const scene = Object.assign(new Element('iframe'), {
     doc, contentWindow:{postMessage(data,origin){
+      if(data==='zw:retry-entry'){retries++;return;}
       assert.equal(data,signals === 0 ? 'zw:focus-composer' : 'zw:restore-composer');
       assert.equal(origin,frame.origin);
       signals++;
@@ -1695,6 +1702,10 @@ test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입�
   ready();
   assert.equal(signals,0);
   doc.elementFromPoint = () => scene;
+  onChange();
+  assert.equal(retries,1);
+  assert.equal(onChange,null);
+  assert.equal(signals,0);
   ready();
   assert.equal(signals,1);
   doc.activeElement = doc.body;

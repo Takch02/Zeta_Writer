@@ -123,6 +123,7 @@ import { mount } from '../ui/view';
     onIdleEnter(canRestore, restoreComposer);
     window.addEventListener('message', (event) => {
       if (event.source !== top || event.origin !== 'https://zeta-ai.io') return;
+      if (event.data === 'zw:retry-entry') return signalReady();
       if (event.data === 'zw:restore-composer') return restoreComposer();
       if (event.data === 'zw:focus-composer' && pendingFocus) {
         const input = pendingFocus;

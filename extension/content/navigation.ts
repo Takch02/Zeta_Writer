@@ -77,7 +77,7 @@ export function installNavigation() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.enabled) {
       enabled = changes.enabled.newValue !== false;
-      if (!enabled) reset();
+      if (!enabled) { reset(); stopWatching(); }
     }
   });
   const list = () => /\/rooms\/?$/.test(location.pathname) && !new URLSearchParams(location.search).has('query');
@@ -122,12 +122,42 @@ export function installNavigation() {
     link.click();
   }, true);
 
-  // Several scenes can be mounted at once, including hidden preloaded frames.
+  // An overlay can disappear without changing the iframe's intersection.
+  // Ask the now-visible frame to confirm it still wants focus before moving it.
+  const blocked = new Set<HTMLIFrameElement>();
+  const changes = new MutationObserver(recheck);
+  function stopWatching() {
+    blocked.clear();
+    changes.disconnect();
+  }
+  function recheck() {
+    if (!enabled || !roomPath.test(location.pathname)) return stopWatching();
+    for (const frame of blocked) if (!frame.isConnected) blocked.delete(frame);
+    if (!blocked.size) return stopWatching();
+    if (document.hidden || !document.hasFocus() || overlayOpen()) return;
+    const scene = visibleScene();
+    if (!scene || !blocked.has(scene)) return;
+    stopWatching();
+    scene.contentWindow?.postMessage('zw:retry-entry', frameOrigin);
+  }
+  document.addEventListener('pointerdown', stopWatching, true);
+  document.addEventListener('keydown', stopWatching, true);
+  window.addEventListener('pagehide', stopWatching);
+  window.addEventListener('focus', recheck);
+  window.addEventListener('popstate', recheck);
   window.addEventListener('message', (e) => {
     if (!enabled || e.origin !== frameOrigin || e.data !== 'zw:composer-ready' ||
-        !roomPath.test(location.pathname) || document.hidden || !document.hasFocus() || overlayOpen()) return;
-    const scene = visibleScene(e.source);
+        !roomPath.test(location.pathname) || document.hidden) return;
+    const scene = [...document.querySelectorAll<HTMLIFrameElement>('iframe[name^="zeta-scene-"]')]
+      .find(frame => frame.contentWindow === e.source);
     if (!scene || (document.activeElement !== document.body && document.activeElement !== scene)) return;
+    if (!document.hasFocus() || overlayOpen() || !visibleScene(e.source)) {
+      blocked.add(scene);
+      changes.observe(document.body, {subtree:true, childList:true, attributes:true,
+        attributeFilter:['class', 'style', 'hidden', 'aria-hidden', 'open']});
+      return;
+    }
+    stopWatching();
     scene.focus({ preventScroll: true });
     scene.contentWindow?.postMessage('zw:focus-composer', frameOrigin);
   });
