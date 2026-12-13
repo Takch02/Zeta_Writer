@@ -458,7 +458,10 @@ function directMatch(matches: Card[], query: string) {
         ['이름', '실명', '활동명'].includes(label) && body.toLowerCase() === query,
     );
   });
-  if (exact.length === 1) return exact[0];
+  if (exact.length) return exact.length === 1 ? exact[0] : undefined;
+  // Short names can identify one speaker even when other bios mention them.
+  const partial = matches.filter((card) => card.name.toLowerCase().includes(query));
+  if (partial.length === 1) return partial[0];
 }
 
 function combine(profile: Card[], speakers: Iterable<string>) {

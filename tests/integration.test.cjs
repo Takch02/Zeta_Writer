@@ -618,10 +618,16 @@ test('드래그한 구간에 Tab과 지문 버튼으로 서식 추가 및 제거
   }
 });
 test('검색칸에서 한글 조합 중 Enter는 무시하고 완료 후 상세 보기', async () => {
-  const { input, key, type, root, search } = await mounted();
+  const { input, key, type, root, search, chrome, update } = await mounted();
+  chrome.storage.local.data['profile:테스트'] = [
+    { plot: 'x', cards: [{ name: '별하', text: '성격: 다정함' }] },
+  ];
+  await update();
   type('하늘 ');
   lookup(key);
   const field = search('별');
+  assert.ok(root().querySelector('.bio'));
+  search('다정');
   assert.equal(
     field.dispatchEvent({ type: 'keydown', key: 'Enter', isComposing: true }).prevented,
     undefined,
@@ -964,6 +970,31 @@ test('같은 성격의 두 인물은 명시된 짧은 역할로 구분한다', a
   button('등장인물 목록').click();
   assert.equal(button('별하 소개 보기').querySelector('.basics').textContent,'선생님');
   assert.equal(button('수원 소개 보기').querySelector('.basics').textContent,'천문부 부장');
+});
+
+test('슬래시 검색에서 이름 일부가 한 명에게만 맞으면 다른 소개에 언급돼도 바로 상세를 연다', async () => {
+  const { key, search, type, input, root, doc, update, chrome } = await mounted();
+  chrome.storage.local.data['profile:테스트'] = [{plot: 'x', cards: [
+    { name: '히키가야 하치만', text: '성격: 냉소적임' },
+    { name: '히키가야 코마치', text: '기타: 하치만의 여동생' },
+  ]}];
+  await update();
+  type('기다려 ');
+  lookup(key);
+  const field = search('히키가야');
+  assert.equal(root().querySelectorAll('.row').length, 2);
+  field.dispatchEvent({type:'compositionstart'});
+  assert.equal(search('하치만'), field);
+  field.dispatchEvent({type:'compositionend'});
+  assert.equal(doc.activeElement, field);
+  assert.equal(root().querySelector('.roster-title').textContent, '히키가야 하치만');
+  assert.ok(root().querySelector('.bio'));
+  assert.equal(root().querySelectorAll('.row').length, 0);
+  search('여동생');
+  assert.equal(root().querySelectorAll('.row').length, 1);
+  search('코마치');
+  assert.ok(root().querySelector('.bio'));
+  assert.equal(input.value, '기다려 ');
 });
 
 test('정확한 이름은 바로 펼치고 검색을 고치면 다시 목록을 표시한다', async () => {
