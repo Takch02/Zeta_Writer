@@ -27,8 +27,6 @@ function watchRoster(options: WriterOptions, changed: () => void) {
   const seen = new Set(options.seen || []);
   let inferredName = '';
   const player = () => options.player || (inferredName ? { name: inferredName, text: '' } : null);
-  const fresh = new Set<string>();
-  let initialized = false;
   let timer: number | undefined;
   // Local discovery is immediate. Only a worker acknowledgement commits a batch.
   const pending = new Set<string>();
@@ -79,15 +77,12 @@ function watchRoster(options: WriterOptions, changed: () => void) {
         inferredName = name;
     }
     const self = player()?.name;
-    if (self) fresh.delete(self);
     for (const { name } of rows) {
       if (name === self && !known.has(name)) continue;
       if (seen.has(name) || seen.size >= 200) continue;
       seen.add(name);
       added.push(name);
-      if (initialized && !known.has(name)) fresh.add(name);
     }
-    initialized = true;
     if (!added.length) {
       if (before !== inferredName) changed();
       return;
@@ -115,16 +110,11 @@ function watchRoster(options: WriterOptions, changed: () => void) {
   return {
     scan,
     player,
-    isNew: (name: string) => fresh.has(name),
-    hasNew: () => fresh.size > 0,
-    read: (name: string) => fresh.delete(name),
     merge(names?: string[]) {
       for (const name of names || []) {
         seen.add(name);
         pending.delete(name);
       }
-      if (options.player) fresh.delete(options.player.name);
-      for (const card of options.cards) fresh.delete(card.name);
     },
     cards() {
       // A speaker may have been seen before the player profile was connected.

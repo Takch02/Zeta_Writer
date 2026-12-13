@@ -131,7 +131,6 @@ function mount(input: HTMLTextAreaElement, options: WriterOptions) {
       : '지문 입력 중';
     searchKey.hidden = !options.shortcuts;
     count.textContent = String(roster.cards().length);
-    count.classList.toggle('fresh', roster.hasNew());
   }
   function refresh() {
     roster.merge(options.seen);

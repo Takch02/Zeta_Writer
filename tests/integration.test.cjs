@@ -417,7 +417,7 @@ test('인물 상세와 Esc 복귀 후 초안과 선택 범위 유지', async () 
   assert.equal(input.value, '안녕 *고개를 든다*');
   assert.deepEqual([input.selectionStart, input.selectionEnd], [4, 7]);
 });
-test('이름표와 뒤늦게 뜬 아바타 중복 제거, 읽으면 새 표시 해제', async () => {
+test('이름표와 뒤늦게 뜬 아바타 중복 제거, 상세 열람 전후 인물 수 유지', async () => {
   const { doc, change, button, root, chrome } = await mounted();
   const make = (name, user = false) => ({
     textContent: name,
@@ -429,16 +429,16 @@ test('이름표와 뒤늦게 뜬 아바타 중복 제거, 읽으면 새 표시 �
   await change(['수원', '별하']);
   assert.deepEqual([...chrome.storage.session.data['seen:abc']], ['수원', '별하', '해솔']);
   assert.equal(root().querySelector('.count').textContent, '3');
-  assert.match(root().querySelector('.count').className, /fresh/);
+  assert.doesNotMatch(root().querySelector('.count').className, /fresh/);
   button('등장인물 목록').click();
-  assert.equal(root().querySelectorAll('.badge').length, 1);
+  assert.equal(root().querySelectorAll('.badge').length, 0);
   await change(['해솔']);
   assert.equal(root().querySelectorAll('.row').length, 3);
   button('해솔 소개 보기').click();
   assert.match(root().querySelector('.description').textContent, /내 이름은 별/);
   assert.doesNotMatch(JSON.stringify(chrome.storage.session.data), /내 이름은 별/);
   button('목록으로 돌아가기').click();
-  assert.equal(root().querySelectorAll('.badge').length, 0);
+  assert.equal(root().querySelector('.count').textContent, '3');
   assert.doesNotMatch(root().querySelector('.count').className, /fresh/);
 });
 test('검색 중 새 인물을 추가해도 검색어 유지, 작품에 등록된 사람은 중복 표시하지 않음', async () => {
@@ -453,8 +453,8 @@ test('검색 중 새 인물을 추가해도 검색어 유지, 작품에 등록�
   assert.equal(root().querySelector('.search'), field);
   assert.equal(field.value, '은');
   assert.equal(root().querySelectorAll('.row').length, 2);
-  assert.equal(root().querySelectorAll('.badge').length, 1);
-  assert.ok(button('은별 소개 보기').querySelector('.badge'));
+  assert.equal(root().querySelectorAll('.badge').length, 0);
+  assert.ok(button('은별 소개 보기'));
   assert.equal(input.value, '');
 });
 test('열린 목록에 새 발화자 자동 등록. 스크롤 후에도 이름 유지, 중복 없음', async () => {
@@ -1675,7 +1675,7 @@ test('공개 소개 로딩 중에는 기존 설명을 유지하고 완료 후 �
   assert.equal((await call({type:'context'})).cards[0].text,'');
 });
 
-test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 새 인물 표시를 유지한다',()=>{
+test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 한 번만 등록한다',()=>{
   let rows=[];
   const {watchRoster}=load(vm.createContext({document:{body:{}},MutationObserver:class{observe(){} disconnect(){}},setTimeout,clearTimeout}),
     'content/roster',{'content/editor':{speakerRows:()=>rows}});
@@ -1684,7 +1684,7 @@ test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 새 인
   rows=[{name:'여름',node:{closest:()=>({previousElementSibling:{innerText:'여름'}})}}];
   roster.scan();
   roster.scan();
-  assert.equal(roster.isNew('여름'),true);
+  assert.deepEqual([...roster.cards()].map(c=>c.name), ['여름']);
   roster.stop();
 });
 

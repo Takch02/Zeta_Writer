@@ -104,7 +104,6 @@ function createCharacterPanel({
     menu.index = index;
     menu.reading = true;
     menu.search.blur();
-    if (!item.self) roster.read(item.name);
     redraw();
     const top = header(item.name);
     top.prepend(btn('목록으로 돌아가기', 'back', backToList, 'left', '목록'));
@@ -244,7 +243,6 @@ function createCharacterPanel({
     rows.classList.toggle('direct', !!hit);
     if (hit) {
       const item = hit.self ? hit : detail(hit);
-      if (!item.self) roster.read(item.name);
       menu.title.textContent = item.name;
       menu.foot.textContent = '↑ ↓ 스크롤　 Esc 채팅으로';
       const prior = menu.direct;
@@ -280,7 +278,6 @@ function createCharacterPanel({
       button.title = '';
       const copy = el('span', 'copy');
       const label = el('b', '', item.name);
-      if (!item.self && roster.isNew(item.name)) label.append(el('em', 'badge', '새 인물'));
       const snippet =
         q && !item.self && card.text && !item.name.toLowerCase().includes(q)
           ? matchExcerpt(card.text, q)
