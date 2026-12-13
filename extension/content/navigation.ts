@@ -26,7 +26,7 @@ export function onIdleEnter(available: () => boolean, focus: () => void) {
     const release = e.type === 'keyup';
     if (release && (e.key !== 'Enter' || !pending)) return;
     if (e.key !== 'Enter' || !plainKey(e) || !chrome.runtime?.id ||
-        document.activeElement !== document.body || document.body.isContentEditable ||
+        document.body.isContentEditable ||
         document.hidden || !available() || overlayOpen()) return cancel();
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -163,11 +163,21 @@ export function installNavigation() {
   });
 
   onIdleEnter(
-    () => enabled && roomPath.test(location.pathname) && !!visibleScene(),
+    () => {
+      if (!enabled || !roomPath.test(location.pathname)) return false;
+      const scene = visibleScene();
+      // Chrome can route Enter to the parent after an ad with a stale
+      // activeElement. Only accept that state for the visible chat frame.
+      return !!scene && (document.activeElement === document.body ||
+        (document.activeElement === scene && !document.hasFocus()));
+    },
     () => {
       const scene = visibleScene();
-      scene?.focus({ preventScroll: true });
-      scene?.contentWindow?.postMessage('zw:restore-composer', frameOrigin);
+      if (!scene) return;
+      // Focusing the already-active iframe can be a no-op.
+      if (document.activeElement === scene && !document.hasFocus()) scene.blur();
+      scene.focus({ preventScroll: true });
+      scene.contentWindow?.postMessage('zw:restore-composer', frameOrigin);
     },
   );
 

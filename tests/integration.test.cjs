@@ -1762,6 +1762,24 @@ test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입�
   assert.ok(press('Enter','keyup').prevented);
   assert.equal(signals,2);
   assert.ok(doc.activeElement === scene);
+  // After a rewarded ad Chrome may dispatch Enter to the parent even
+  // though activeElement still points at the chat frame.
+  doc.hasFocus = () => false;
+  assert.ok(press('Enter').prevented);
+  assert.ok(press('Enter','keydown',{repeat:true}).prevented);
+  assert.equal(signals,2);
+  assert.ok(press('Enter','keyup').prevented);
+  assert.equal(signals,3);
+  assert.ok(doc.activeElement === scene);
+  doc.elementFromPoint = () => doc.body;
+  assert.ok(!press('Enter').prevented);
+  doc.elementFromPoint = () => scene;
+  doc.activeElement = new Element('iframe');
+  assert.ok(!press('Enter').prevented);
+  doc.activeElement = scene;
+  doc.hasFocus = () => true;
+  assert.ok(!press('Enter').prevented);
+  assert.equal(signals,3);
   const request = room => receive({type:'roomBack',room},{},()=>{});
   request('c');
   request('a');

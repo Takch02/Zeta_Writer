@@ -120,7 +120,7 @@ import { mount } from '../ui/view';
       resume = { room: roomId, until: Date.now() + 500 };
       resumeIfIdle(instance.input, true);
     }
-    onIdleEnter(canRestore, restoreComposer);
+    onIdleEnter(() => document.activeElement === document.body && canRestore(), restoreComposer);
     window.addEventListener('message', (event) => {
       if (event.source !== top || event.origin !== 'https://zeta-ai.io') return;
       if (event.data === 'zw:retry-entry') return signalReady();
