@@ -463,7 +463,7 @@ footer {
       <p>대사 사이에 지문을 넣고, 낯선 이름은 그 자리에서 확인하세요. 제타 웹에서 쓰는 작은 채팅 도구예요.</p>
       <div class="guide"><div class="caption">직접 해보기 <small id="step">0 / 3</small></div>
         <button data-try="action"><kbd>Tab</kbd><span><b>지문 쓰기</b><small>지문만 보내려면 Enter, 대사를 이으려면 Tab을 눌러요.</small></span><i>↗</i></button>
-        <button data-try="arrival"><kbd>+1</kbd><span><b>여섯 번째 인물 등장</b><small>인물 목록을 열어 차은호 옆의 ‘새 인물’을 확인하세요.</small></span><i>↗</i></button>
+        <button data-try="arrival"><kbd>+1</kbd><span><b>여섯 번째 인물 등장</b><small>인물 목록에서 차은호의 최근 대사를 확인하세요.</small></span><i>↗</i></button>
         <button data-try="person"><kbd>/</kbd><span><b>인물 바로 보기</b><small>한결의 소개를 열고 Esc 한 번으로 채팅에 돌아와요.</small></span><i>↗</i></button>
       </div>
     </div>
@@ -512,8 +512,8 @@ footer {
     <dt>드래그 + Tab</dt><dd>문장을 드래그하고 Tab을 누르거나 <code>*지문*</code> 버튼을 누르면 선택한 부분을 별표로 감싸요. 이미 지문인 <code>*살짝 웃으며*</code>에서 <code>살짝 웃으며</code>만 선택해도, 양쪽 별표까지 선택해도 같은 방법으로 별표만 뺄 수 있어요.</dd>
     <dt>대화방 이동</dt><dd>제타 웹 대화 목록에서 ↑ ↓로 방을 고르고 Enter로 들어가 바로 입력하세요. 빈 곳을 클릭했다면 Enter로 입력창에 돌아와요. Esc로 돌아가요. 도감이 열려 있으면 먼저 닫고, 초안이 있으면 한 번 더 눌러야 이동해요.</dd>
     <dt>내 설정</dt><dd>같은 방에서는 마지막으로 확인한 내 프로필이 자동으로 연결돼요. 처음에는 내가 보낸 메시지에서 이름을 찾아요. 소개가 없거나 바뀌었다면 ‘대화 프로필’을 한 번 열어 주세요. 체험방에서는 서하로 연습해요. 빈 입력창에서 /나를 입력하면 내 설정이 바로 열려요.</dd>
-    <dt>인물 자동 등록</dt><dd>대화 중 아바타나 화자 이름표에서 읽은 이름을 방별로 모아요. 새로 감지된 사람은 ‘새 인물’로 표시하고, 소개를 열면 표시가 사라져요. 지문에서만 언급한 이름은 추가하지 않아요. 스크롤해서 이전 대화가 사라져도 이번 브라우저 세션 동안 이름이 남아요. 체험방은 예시 소개 다섯 개로 시작해요. ‘여섯 번째 인물 등장’을 눌러 새 이름이 등록되는 모습을 볼 수 있어요.</dd>
-    <dt>/ 이름 검색</dt><dd>빈 입력창이나 공백 뒤에서 <code>/한결</code>을 입력해 보세요. 이름이나 실명, 활동명이 한 명과 정확히 일치하면 소개가 바로 열려요. ‘부장’처럼 일부만 입력했을 때는 ↑ ↓로 고르고 Enter를 눌러요. 단어 중간에서는 Ctrl + /로 열 수 있어요.</dd>
+    <dt>인물 자동 등록</dt><dd>대화 중 아바타나 화자 이름표에서 읽은 이름을 방별로 모아요. 지문에서만 언급한 이름은 추가하지 않아요. 스크롤해서 이전 대화가 사라져도 이번 브라우저 세션 동안 이름이 남아요. 체험방은 예시 소개 다섯 개로 시작해요. ‘여섯 번째 인물 등장’을 눌러 새 이름이 등록되는 모습을 볼 수 있어요.</dd>
+    <dt>/ 이름 검색</dt><dd>빈 입력창이나 공백 뒤에서 <code>/한결</code>을 입력해 보세요. 등록 이름이 정확히 일치하거나 일부로 한 명을 찾으면 바로 열려요. 등록 이름에 없으면 실명과 활동명도 확인해요. 후보가 여럿이거나 소개만 일치하면 ↑ ↓로 고르고 Enter를 눌러요. 단어 중간에서는 Ctrl + /로 열 수 있어요.</dd>
     <dt>//</dt><dd>맨 앞이나 공백 뒤에 슬래시 자체를 쓰려면 두 번 누르세요. 날짜나 주소 안의 슬래시는 한 번만 누르면 돼요. @와 #은 그대로 쓸 수 있어요.</dd>
     <dt>제타 기본 동작</dt><dd>채팅 입력창에서 Enter를 누르면 작성한 내용을 보내고, 빈칸이면 다음 장면으로 넘어가요. 체험방에서는 예시 장면만 보여 줘요.</dd>
     <dt>입력창 복귀</dt><dd>제타에서 대사를 보낸 뒤 입력창이 잠깐 비활성화되면 같은 방에서 다시 입력할 수 있도록 도와줘요. 다른 곳을 클릭하거나 탭을 바꾸면 복귀를 취소해요.</dd>
@@ -1086,8 +1086,11 @@ footer {
 			hint
 		};
 	}
+	function lookupKey(value) {
+		return cleanLine(value).toLowerCase();
+	}
 	function matchExcerpt(text, query) {
-		const line = text.split(/\r?\n/).find((s) => s.toLowerCase().includes(query));
+		const line = text.split(/\r?\n/).map(cleanLine).find((s) => s.toLowerCase().includes(query));
 		if (line === void 0) return "";
 		const index = line.toLowerCase().indexOf(query);
 		const chars = Array.from(line);
@@ -1101,18 +1104,18 @@ footer {
 		return shorten((start > 18 ? "…" : "") + chars.slice(Math.max(0, start - 18)).join(""));
 	}
 	function directMatch(matches, query) {
-		if (!query) return;
-		const exact = matches.filter((card) => {
-			if (card.name.trim().toLowerCase() === query) return true;
-			if (card.self) return query === "나" || query === "내";
-			if (card.source !== "공개 소개" || !card.text) return false;
-			return sections(card.text, card.headings).some(({ label, body }) => [
-				"이름",
-				"실명",
-				"활동명"
-			].includes(label) && body.toLowerCase() === query);
-		});
-		if (exact.length === 1) return exact[0];
+		const q = lookupKey(query);
+		if (!q) return;
+		const exact = matches.filter((card) => lookupKey(card.name) === q || card.self && (q === "나" || q === "내"));
+		if (exact.length) return exact.length === 1 ? exact[0] : void 0;
+		const partial = matches.filter((card) => lookupKey(card.name).includes(q));
+		if (partial.length) return partial.length === 1 ? partial[0] : void 0;
+		const aliases = matches.filter((card) => !card.self && card.source === "공개 소개" && card.text && sections(card.text, card.headings).some(({ label, body }) => [
+			"이름",
+			"실명",
+			"활동명"
+		].includes(label) && lookupKey(body) === q));
+		if (aliases.length === 1) return aliases[0];
 	}
 	function combine(profile, speakers) {
 		const cards = /* @__PURE__ */ new Map();
@@ -1151,8 +1154,6 @@ footer {
 			name: inferredName,
 			text: ""
 		} : null);
-		const fresh = /* @__PURE__ */ new Set();
-		let initialized = false;
 		let timer;
 		const pending = /* @__PURE__ */ new Set();
 		let saving = false, stopped = false, retry;
@@ -1189,15 +1190,12 @@ footer {
 				if (previous.innerText?.trim().split(/\n/, 1)[0].trim() === name || previous.previousElementSibling?.textContent?.trim() === name) inferredName = name;
 			}
 			const self = player()?.name;
-			if (self) fresh.delete(self);
 			for (const { name } of rows) {
 				if (name === self && !known.has(name)) continue;
 				if (seen.has(name) || seen.size >= 200) continue;
 				seen.add(name);
 				added.push(name);
-				if (initialized && !known.has(name)) fresh.add(name);
 			}
-			initialized = true;
 			if (!added.length) {
 				if (before !== inferredName) changed();
 				return;
@@ -1225,16 +1223,11 @@ footer {
 		return {
 			scan,
 			player,
-			isNew: (name) => fresh.has(name),
-			hasNew: () => fresh.size > 0,
-			read: (name) => fresh.delete(name),
 			merge(names) {
 				for (const name of names || []) {
 					seen.add(name);
 					pending.delete(name);
 				}
-				if (options.player) fresh.delete(options.player.name);
-				for (const card of options.cards) fresh.delete(card.name);
 			},
 			cards() {
 				const cards = combine(options.cards, seen);
@@ -1366,8 +1359,6 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 .item em{font-size:11px;color:var(--sub);font-style:normal;margin-left:7px;font-weight:400}
 .head .roster-title{order:-1}
 .search{width:40%;max-width:165px;min-width:70px;border:1px solid var(--edge);background:var(--field);padding:5px 9px;border-radius:8px;font-weight:400;font-size:12px}
-.count.fresh:after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mint);margin:0 1px 2px 5px}
-.item .badge{color:var(--mint);font-weight:600}
 .bio{padding:13px 17px 18px;line-height:1.72;font-size:14px;overflow-wrap:anywhere;word-break:keep-all;user-select:text;cursor:text}
 .bio:focus{outline:none}
 .bio:focus-visible{box-shadow:inset 0 0 0 1px var(--edge)}
@@ -1470,7 +1461,6 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			menu.index = index;
 			menu.reading = true;
 			menu.search.blur();
-			if (!item.self) roster.read(item.name);
 			redraw();
 			header(item.name).prepend(btn("목록으로 돌아가기", "back", backToList, "left", "목록"));
 			const body = biography(item);
@@ -1567,15 +1557,15 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			if (!menu) return;
 			const { rows, search } = menu;
 			const items = roster.cards();
-			const q = search.value.trim().toLowerCase();
+			const q = lookupKey(search.value);
 			const player = roster.player();
 			const selfQuery = player && (q === "나" || q === "내");
 			const byName = [];
 			const byText = [];
-			for (const item of items) if (item.name.toLowerCase().includes(q)) byName.push(item);
-			else if (!selfQuery && item.text && item.text.toLowerCase().includes(q)) byText.push(item);
+			for (const item of items) if (lookupKey(item.name).includes(q)) byName.push(item);
+			else if (!selfQuery && item.text && lookupKey(item.text).includes(q)) byText.push(item);
 			const matches = [...byName, ...byText];
-			if (player && (player.name.toLowerCase().includes(q) || selfQuery)) matches.unshift({
+			if (player && (lookupKey(player.name).includes(q) || selfQuery)) matches.unshift({
 				...player,
 				self: true,
 				source: "나 · 대화 프로필",
@@ -1591,7 +1581,6 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			rows.classList.toggle("direct", !!hit);
 			if (hit) {
 				const item = hit.self ? hit : detail(hit);
-				if (!item.self) roster.read(item.name);
 				menu.title.textContent = item.name;
 				menu.foot.textContent = "↑ ↓ 스크롤　 Esc 채팅으로";
 				const prior = menu.direct;
@@ -1618,8 +1607,7 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 				button.title = "";
 				const copy = el("span", "copy");
 				const label = el("b", "", item.name);
-				if (!item.self && roster.isNew(item.name)) label.append(el("em", "badge", "새 인물"));
-				const snippet = q && !item.self && card.text && !item.name.toLowerCase().includes(q) ? matchExcerpt(card.text, q) : "";
+				const snippet = q && !item.self && card.text && !lookupKey(item.name).includes(q) ? matchExcerpt(card.text, q) : "";
 				const preview = snippet ? {
 					label: "소개 일치",
 					excerpt: snippet
@@ -1778,7 +1766,6 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 			state.textContent = ready ? options.tab ? "Enter 전송 · Tab 대사" : "Enter 전송" : "지문 입력 중";
 			searchKey.hidden = !options.shortcuts;
 			count.textContent = String(roster.cards().length);
-			count.classList.toggle("fresh", roster.hasNew());
 		}
 		function refresh() {
 			roster.merge(options.seen);

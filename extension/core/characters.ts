@@ -430,9 +430,13 @@ function quickView(card: Card): Preview {
   return { ...preview, hint };
 }
 
+function lookupKey(value: string) {
+  return cleanLine(value).toLowerCase();
+}
+
 // Search a visible introduction without treating the term as the owner's role.
 function matchExcerpt(text: string, query: string) {
-  const line = text.split(/\r?\n/).find((s: string) => s.toLowerCase().includes(query));
+  const line = text.split(/\r?\n/).map(cleanLine).find(s => s.toLowerCase().includes(query));
   if (line === undefined) return '';
   const index = line.toLowerCase().indexOf(query);
   // Case folding can change UTF-16 length. Count original code points for context.
@@ -448,17 +452,21 @@ function matchExcerpt(text: string, query: string) {
 }
 // Only a declared name identifies a character. A mention in prose is a search hit.
 function directMatch(matches: Card[], query: string) {
-  if (!query) return;
-  const exact = matches.filter((card) => {
-    if (card.name.trim().toLowerCase() === query) return true;
-    if (card.self) return query === '나' || query === '내';
-    if (card.source !== '공개 소개' || !card.text) return false;
-    return sections(card.text, card.headings).some(
-      ({ label, body }) =>
-        ['이름', '실명', '활동명'].includes(label) && body.toLowerCase() === query,
-    );
-  });
-  if (exact.length === 1) return exact[0];
+  const q = lookupKey(query);
+  if (!q) return;
+  const exact = matches.filter(card => lookupKey(card.name) === q ||
+    (card.self && (q === '나' || q === '내')));
+  if (exact.length) return exact.length === 1 ? exact[0] : undefined;
+
+  const partial = matches.filter(card => lookupKey(card.name).includes(q));
+  if (partial.length) return partial.length === 1 ? partial[0] : undefined;
+
+  // Only consult aliases when the displayed names give no candidates.
+  const aliases = matches.filter(card =>
+    !card.self && card.source === '공개 소개' && card.text &&
+    sections(card.text, card.headings).some(({ label, body }) =>
+      ['이름', '실명', '활동명'].includes(label) && lookupKey(body) === q));
+  if (aliases.length === 1) return aliases[0];
 }
 
 function combine(profile: Card[], speakers: Iterable<string>) {
@@ -474,6 +482,7 @@ export {
   withHeadings,
   sections,
   bulletItems,
+  lookupKey,
   matchExcerpt,
   overview,
   quickView,

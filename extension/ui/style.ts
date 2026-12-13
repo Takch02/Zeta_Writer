@@ -58,8 +58,6 @@ button.active,.bar .mark {color:var(--active);background:var(--tone)}
 .item em{font-size:11px;color:var(--sub);font-style:normal;margin-left:7px;font-weight:400}
 .head .roster-title{order:-1}
 .search{width:40%;max-width:165px;min-width:70px;border:1px solid var(--edge);background:var(--field);padding:5px 9px;border-radius:8px;font-weight:400;font-size:12px}
-.count.fresh:after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mint);margin:0 1px 2px 5px}
-.item .badge{color:var(--mint);font-weight:600}
 .bio{padding:13px 17px 18px;line-height:1.72;font-size:14px;overflow-wrap:anywhere;word-break:keep-all;user-select:text;cursor:text}
 .bio:focus{outline:none}
 .bio:focus-visible{box-shadow:inset 0 0 0 1px var(--edge)}

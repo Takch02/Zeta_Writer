@@ -417,7 +417,7 @@ test('인물 상세와 Esc 복귀 후 초안과 선택 범위 유지', async () 
   assert.equal(input.value, '안녕 *고개를 든다*');
   assert.deepEqual([input.selectionStart, input.selectionEnd], [4, 7]);
 });
-test('이름표와 뒤늦게 뜬 아바타 중복 제거, 읽으면 새 표시 해제', async () => {
+test('이름표와 뒤늦게 뜬 아바타 중복 제거, 상세 열람 전후 인물 수 유지', async () => {
   const { doc, change, button, root, chrome } = await mounted();
   const make = (name, user = false) => ({
     textContent: name,
@@ -429,16 +429,16 @@ test('이름표와 뒤늦게 뜬 아바타 중복 제거, 읽으면 새 표시 �
   await change(['수원', '별하']);
   assert.deepEqual([...chrome.storage.session.data['seen:abc']], ['수원', '별하', '해솔']);
   assert.equal(root().querySelector('.count').textContent, '3');
-  assert.match(root().querySelector('.count').className, /fresh/);
+  assert.doesNotMatch(root().querySelector('.count').className, /fresh/);
   button('등장인물 목록').click();
-  assert.equal(root().querySelectorAll('.badge').length, 1);
+  assert.equal(root().querySelectorAll('.badge').length, 0);
   await change(['해솔']);
   assert.equal(root().querySelectorAll('.row').length, 3);
   button('해솔 소개 보기').click();
   assert.match(root().querySelector('.description').textContent, /내 이름은 별/);
   assert.doesNotMatch(JSON.stringify(chrome.storage.session.data), /내 이름은 별/);
   button('목록으로 돌아가기').click();
-  assert.equal(root().querySelectorAll('.badge').length, 0);
+  assert.equal(root().querySelector('.count').textContent, '3');
   assert.doesNotMatch(root().querySelector('.count').className, /fresh/);
 });
 test('검색 중 새 인물을 추가해도 검색어 유지, 작품에 등록된 사람은 중복 표시하지 않음', async () => {
@@ -453,8 +453,8 @@ test('검색 중 새 인물을 추가해도 검색어 유지, 작품에 등록�
   assert.equal(root().querySelector('.search'), field);
   assert.equal(field.value, '은');
   assert.equal(root().querySelectorAll('.row').length, 2);
-  assert.equal(root().querySelectorAll('.badge').length, 1);
-  assert.ok(button('은별 소개 보기').querySelector('.badge'));
+  assert.equal(root().querySelectorAll('.badge').length, 0);
+  assert.ok(button('은별 소개 보기'));
   assert.equal(input.value, '');
 });
 test('열린 목록에 새 발화자 자동 등록. 스크롤 후에도 이름 유지, 중복 없음', async () => {
@@ -618,10 +618,16 @@ test('드래그한 구간에 Tab과 지문 버튼으로 서식 추가 및 제거
   }
 });
 test('검색칸에서 한글 조합 중 Enter는 무시하고 완료 후 상세 보기', async () => {
-  const { input, key, type, root, search } = await mounted();
+  const { input, key, type, root, search, chrome, update } = await mounted();
+  chrome.storage.local.data['profile:테스트'] = [
+    { plot: 'x', cards: [{ name: '별하', text: '성격: 다정함' }] },
+  ];
+  await update();
   type('하늘 ');
   lookup(key);
   const field = search('별');
+  assert.ok(root().querySelector('.bio'));
+  search('다정');
   assert.equal(
     field.dispatchEvent({ type: 'keydown', key: 'Enter', isComposing: true }).prevented,
     undefined,
@@ -964,6 +970,51 @@ test('같은 성격의 두 인물은 명시된 짧은 역할로 구분한다', a
   button('등장인물 목록').click();
   assert.equal(button('별하 소개 보기').querySelector('.basics').textContent,'선생님');
   assert.equal(button('수원 소개 보기').querySelector('.basics').textContent,'천문부 부장');
+});
+
+test('등록 이름을 활동명보다 우선하고 보이지 않는 문자는 검색에서 제외한다', async () => {
+  const { chrome, update, key, search, root } = await mounted();
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x', cards:[
+    {name:'가람',text:'활동명: 철\u200b수\n실명: 이\uFEFF가람'},
+    {name:'김철수',text:'성격: 밝음'},
+    {name:'바다',text:'활동명: 김철수'},
+  ]}];
+  await update();
+  lookup(key);
+  for (const q of ['철수', '김철수', '김\u200b철수']) {
+    search(q);
+    assert.equal(root().querySelector('.roster-title').textContent, '김철수');
+  }
+  search('이가람');
+  assert.equal(root().querySelector('.roster-title').textContent, '가람');
+  search('활동명: 철수');
+  assert.equal(root().querySelectorAll('.row').length, 1);
+  assert.equal(root().querySelector('.cue').textContent, '소개 일치');
+});
+
+test('슬래시 검색에서 이름 일부가 한 명에게만 맞으면 다른 소개에 언급돼도 바로 상세를 연다', async () => {
+  const { key, search, type, input, root, doc, update, chrome } = await mounted();
+  chrome.storage.local.data['profile:테스트'] = [{plot: 'x', cards: [
+    { name: '히키가야 하치만', text: '성격: 냉소적임' },
+    { name: '히키가야 코마치', text: '기타: 하치만의 여동생' },
+  ]}];
+  await update();
+  type('기다려 ');
+  lookup(key);
+  const field = search('히키가야');
+  assert.equal(root().querySelectorAll('.row').length, 2);
+  field.dispatchEvent({type:'compositionstart'});
+  assert.equal(search('하치만'), field);
+  field.dispatchEvent({type:'compositionend'});
+  assert.equal(doc.activeElement, field);
+  assert.equal(root().querySelector('.roster-title').textContent, '히키가야 하치만');
+  assert.ok(root().querySelector('.bio'));
+  assert.equal(root().querySelectorAll('.row').length, 0);
+  search('여동생');
+  assert.equal(root().querySelectorAll('.row').length, 1);
+  search('코마치');
+  assert.ok(root().querySelector('.bio'));
+  assert.equal(input.value, '기다려 ');
 });
 
 test('정확한 이름은 바로 펼치고 검색을 고치면 다시 목록을 표시한다', async () => {
@@ -1644,7 +1695,7 @@ test('공개 소개 로딩 중에는 기존 설명을 유지하고 완료 후 �
   assert.equal((await call({type:'context'})).cards[0].text,'');
 });
 
-test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 새 인물 표시를 유지한다',()=>{
+test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 한 번만 등록한다',()=>{
   let rows=[];
   const {watchRoster}=load(vm.createContext({document:{body:{}},MutationObserver:class{observe(){} disconnect(){}},setTimeout,clearTimeout}),
     'content/roster',{'content/editor':{speakerRows:()=>rows}});
@@ -1653,7 +1704,7 @@ test('명시적 프로필과 다른 과거 화자는 다시 스캔해도 새 인
   rows=[{name:'여름',node:{closest:()=>({previousElementSibling:{innerText:'여름'}})}}];
   roster.scan();
   roster.scan();
-  assert.equal(roster.isNew('여름'),true);
+  assert.deepEqual([...roster.cards()].map(c=>c.name), ['여름']);
   roster.stop();
 });
 
@@ -1731,6 +1782,24 @@ test('목록에서 방향키로 방만 선택하고 Enter를 떼면 한 번 입�
   assert.ok(press('Enter','keyup').prevented);
   assert.equal(signals,2);
   assert.ok(doc.activeElement === scene);
+  // After a rewarded ad Chrome may dispatch Enter to the parent even
+  // though activeElement still points at the chat frame.
+  doc.hasFocus = () => false;
+  assert.ok(press('Enter').prevented);
+  assert.ok(press('Enter','keydown',{repeat:true}).prevented);
+  assert.equal(signals,2);
+  assert.ok(press('Enter','keyup').prevented);
+  assert.equal(signals,3);
+  assert.ok(doc.activeElement === scene);
+  doc.elementFromPoint = () => doc.body;
+  assert.ok(!press('Enter').prevented);
+  doc.elementFromPoint = () => scene;
+  doc.activeElement = new Element('iframe');
+  assert.ok(!press('Enter').prevented);
+  doc.activeElement = scene;
+  doc.hasFocus = () => true;
+  assert.ok(!press('Enter').prevented);
+  assert.equal(signals,3);
   const request = room => receive({type:'roomBack',room},{},()=>{});
   request('c');
   request('a');

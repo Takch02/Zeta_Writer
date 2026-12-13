@@ -3,6 +3,7 @@ import { canStartLookup, isLookupKey, keyAction } from '../core/writing';
 import {
   bulletItems,
   directMatch,
+  lookupKey,
   matchExcerpt,
   quickView,
   readerSections,
@@ -104,7 +105,6 @@ function createCharacterPanel({
     menu.index = index;
     menu.reading = true;
     menu.search.blur();
-    if (!item.self) roster.read(item.name);
     redraw();
     const top = header(item.name);
     top.prepend(btn('목록으로 돌아가기', 'back', backToList, 'left', '목록'));
@@ -215,17 +215,17 @@ function createCharacterPanel({
     if (!menu) return;
     const { rows, search } = menu;
     const items = roster.cards();
-    const q = search.value.trim().toLowerCase();
+    const q = lookupKey(search.value);
     const player = roster.player();
     const selfQuery = player && (q === '나' || q === '내');
     const byName: Card[] = [];
     const byText: Card[] = [];
     for (const item of items) {
-      if (item.name.toLowerCase().includes(q)) byName.push(item);
-      else if (!selfQuery && item.text && item.text.toLowerCase().includes(q)) byText.push(item);
+      if (lookupKey(item.name).includes(q)) byName.push(item);
+      else if (!selfQuery && item.text && lookupKey(item.text).includes(q)) byText.push(item);
     }
     const matches = [...byName, ...byText];
-    if (player && (player.name.toLowerCase().includes(q) || selfQuery)) {
+    if (player && (lookupKey(player.name).includes(q) || selfQuery)) {
       matches.unshift({
         ...player,
         self: true,
@@ -244,7 +244,6 @@ function createCharacterPanel({
     rows.classList.toggle('direct', !!hit);
     if (hit) {
       const item = hit.self ? hit : detail(hit);
-      if (!item.self) roster.read(item.name);
       menu.title.textContent = item.name;
       menu.foot.textContent = '↑ ↓ 스크롤　 Esc 채팅으로';
       const prior = menu.direct;
@@ -280,9 +279,8 @@ function createCharacterPanel({
       button.title = '';
       const copy = el('span', 'copy');
       const label = el('b', '', item.name);
-      if (!item.self && roster.isNew(item.name)) label.append(el('em', 'badge', '새 인물'));
       const snippet =
-        q && !item.self && card.text && !item.name.toLowerCase().includes(q)
+        q && !item.self && card.text && !lookupKey(item.name).includes(q)
           ? matchExcerpt(card.text, q)
           : '';
       const preview: ReturnType<typeof quickView> = snippet
