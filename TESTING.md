@@ -1,4 +1,4 @@
-# 검증 범위 · Zeta Writer 1.7.3
+# 검증 범위 · Zeta Writer 1.7.4
 
 ## 재현 방법
 
