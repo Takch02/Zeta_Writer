@@ -972,6 +972,26 @@ test('같은 성격의 두 인물은 명시된 짧은 역할로 구분한다', a
   assert.equal(button('수원 소개 보기').querySelector('.basics').textContent,'천문부 부장');
 });
 
+test('등록 이름을 활동명보다 우선하고 보이지 않는 문자는 검색에서 제외한다', async () => {
+  const { chrome, update, key, search, root } = await mounted();
+  chrome.storage.local.data['profile:테스트'] = [{plot:'x', cards:[
+    {name:'가람',text:'활동명: 철\u200b수\n실명: 이\uFEFF가람'},
+    {name:'김철수',text:'성격: 밝음'},
+    {name:'바다',text:'활동명: 김철수'},
+  ]}];
+  await update();
+  lookup(key);
+  for (const q of ['철수', '김철수', '김\u200b철수']) {
+    search(q);
+    assert.equal(root().querySelector('.roster-title').textContent, '김철수');
+  }
+  search('이가람');
+  assert.equal(root().querySelector('.roster-title').textContent, '가람');
+  search('활동명: 철수');
+  assert.equal(root().querySelectorAll('.row').length, 1);
+  assert.equal(root().querySelector('.cue').textContent, '소개 일치');
+});
+
 test('슬래시 검색에서 이름 일부가 한 명에게만 맞으면 다른 소개에 언급돼도 바로 상세를 연다', async () => {
   const { key, search, type, input, root, doc, update, chrome } = await mounted();
   chrome.storage.local.data['profile:테스트'] = [{plot: 'x', cards: [
